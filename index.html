@@ -7,8 +7,9 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  function renderTabelAbsensi(rows, tanggal = "") {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+function renderTabelAbsensi(rows, tanggal = "") {
   const tbody = document.getElementById("tbodyAbsensi");
   if (!tbody) return;
 
@@ -29,6 +30,10 @@
     </tr>
   `).join("");
 }
+</script>
+  
+
+
   <style>
     :root {
       --primary: #0f766e;
