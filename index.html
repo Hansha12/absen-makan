@@ -1,756 +1,817 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Absensi Makan Siang Karyawan</title>
-  <script src="https://unpkg.com/html5-qrcode"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
-      --bg: #f4f6f9;
-      --surface: #ffffff;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --success: #15803d;
-      --success-bg: #dcfce7;
-      --danger: #b91c1c;
-      --danger-bg: #fee2e2;
-      --info-bg: #f1f5f9;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg-soft: #f4f7f6;
     }
-
-    * { box-sizing: border-box; }
-
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      margin: 0;
-      padding: 16px;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
+      background-color: var(--bg-soft);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
-
-    .container { max-width: 720px; margin: 0 auto; }
-
+    .navbar-brand {
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
-      margin-bottom: 16px;
-    }
-
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 14px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-      gap: 10px;
-    }
-
-    .brand-title { font-size: 16px; font-weight: 700; margin: 0; }
-    .brand-sub { font-size: 12px; color: var(--muted); }
-    .form-group { margin-bottom: 12px; }
-
-    label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: #334155;
-      margin-bottom: 5px;
-    }
-
-    input, select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 14px;
-      background: #fff;
-      color: var(--text);
-    }
-
-    input:focus, select:focus { outline: none; border-color: var(--primary); }
-
-    button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 10px 14px;
       border: none;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
     }
-
-    button:disabled { opacity: 0.65; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-outline { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
-    .btn-outline:hover { background: #f8fafc; }
-    .btn-warning { background: #fef3c7; color: #92400e; padding: 6px 10px; font-size: 12px; }
-    .btn-danger  { background: #fee2e2; color: #991b1b; padding: 6px 10px; font-size: 12px; }
-    .btn-sm { padding: 7px 11px; font-size: 12px; }
-    .btn-full { width: 100%; }
-    .hidden { display: none !important; }
-
-    .alert {
-      padding: 11px 13px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-top: 12px;
-      text-align: center;
-    }
-
-    .alert-ok { background: var(--success-bg); color: var(--success); }
-    .alert-err { background: var(--danger-bg); color: var(--danger); }
-    .alert-info { background: var(--info-bg); color: #334155; }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
     .kpi-card {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-      background: #f8fafc;
+      border-left: 5px solid var(--primary);
     }
-
-    .kpi-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.1;
     }
-
-    .kpi-value { font-size: 30px; font-weight: 700; color: var(--primary); margin-top: 4px; }
-    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-    }
-
-    .tab-btn { flex: 1; background: #f1f5f9; color: #475569; }
-    .tab-btn.active { background: var(--primary); color: #fff; }
-
-    .section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .section-title { font-size: 15px; font-weight: 700; margin: 0; }
-    .toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .date-input { width: auto; padding: 6px 10px; font-size: 13px; }
-
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-
-    th, td {
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
-
-    th { background: #f8fafc; font-weight: 700; color: #334155; white-space: nowrap; }
-    tr:last-child td { border-bottom: none; }
-
-    .form-box {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 14px;
-    }
-
-    #reader {
+    #qr-reader {
       width: 100%;
-      border-radius: 10px;
+      max-width: 440px;
+      margin: 0 auto;
+      border-radius: 12px;
       overflow: hidden;
-      border: 1px solid var(--border);
-      background: #0f172a;
+    }
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 12px;
+    }
+    .qr-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      background: #ffffff;
+    }
+    .qr-card .qr-box {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 128px;
+      margin-bottom: 8px;
+    }
+    .qr-card .qr-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #0f172a;
+      word-break: break-word;
+    }
+    .qr-card .qr-sub {
+      font-size: 0.78rem;
+      color: #475569;
+      word-break: break-word;
+    }
+    .print-only-header {
+      display: none;
     }
 
-    @media (max-width: 480px) {
-      .card { padding: 15px; }
-      .kpi-value { font-size: 26px; }
+    @media print {
+      body.printing-qr * {
+        visibility: hidden !important;
+      }
+      body.printing-qr #qrPrintArea,
+      body.printing-qr #qrPrintArea * {
+        visibility: visible !important;
+      }
+      body.printing-qr #qrPrintArea {
+        position: static !important;
+        width: 100% !important;
+        display: block !important;
+      }
+      body.printing-qr .print-only-header {
+        display: block !important;
+        text-align: center;
+        margin-bottom: 14px;
+      }
+      body.printing-qr .qr-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 10px !important;
+      }
+      body.printing-qr .qr-card {
+        border: 1px solid #1e293b !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      body.printing-report .no-print,
+      body.printing-report nav,
+      body.printing-report #loginSection,
+      body.printing-report #petugasSection {
+        display: none !important;
+      }
+      body.printing-report {
+        background: #ffffff !important;
+      }
+      body.printing-report .card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-
-    <!-- LOGIN -->
-    <div id="viewLogin" class="card" style="max-width:420px; margin:24px auto;">
-      <div style="margin-bottom:16px;">
-        <h2 class="brand-title" style="font-size:19px;">Absensi Makan Siang</h2>
-        <div class="brand-sub">Masuk menggunakan akun petugas atau admin</div>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top no-print">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+        <i class="bi bi-qr-code-scan text-warning"></i>
+        <span>Absensi Makan Siang</span>
+      </a>
+      <div id="userBar" class="d-none align-items-center gap-2 text-white">
+        <span id="userBadge" class="badge bg-success px-3 py-2"></span>
+        <button type="button" class="btn btn-outline-light btn-sm" onclick="logout()">
+          <i class="bi bi-box-arrow-right"></i> Keluar
+        </button>
       </div>
-
-      <div class="form-group">
-        <label for="loginUser">Username</label>
-        <input type="text" id="loginUser" placeholder="Masukkan username" autocomplete="username">
-      </div>
-
-      <div class="form-group">
-        <label for="loginPass">Password</label>
-        <input type="password" id="loginPass" placeholder="Masukkan password" autocomplete="current-password" onkeydown="if(event.key==='Enter') handleLogin()">
-      </div>
-
-      <button class="btn-primary btn-full" id="btnLogin" onclick="handleLogin()">Masuk</button>
-      <div id="loginStatus" class="alert hidden"></div>
     </div>
+  </nav>
 
-    <!-- PETUGAS (SCAN HP) -->
-    <div id="viewPetugas" class="card hidden">
-      <div class="topbar">
-        <div>
-          <div class="brand-title">Scanner Makan Siang</div>
-          <div class="brand-sub">Petugas: <strong id="petugasNama"></strong> &bull; Batas jam 10:00</div>
-        </div>
-        <button class="btn-outline btn-sm" onclick="logout()">Keluar</button>
-      </div>
+  <main class="container py-4">
+    <!-- Alert Global -->
+    <div id="alertContainer" class="no-print"></div>
 
-      <div class="kpi-card" style="text-align:center; margin-bottom:14px;">
-        <div class="kpi-label">Jumlah Karyawan Absen Hari Ini</div>
-        <div class="kpi-value" id="totalPorsiPetugas">0</div>
-        <div class="kpi-sub">Acuan porsi pesanan makanan</div>
-      </div>
-
-      <div id="reader"></div>
-      <div id="scanStatus" class="alert alert-info">Arahkan kamera ke barcode atau QR karyawan</div>
-      <button class="btn-primary btn-full" style="margin-top:12px;" onclick="mulaiKamera()">Aktifkan / Restart Kamera</button>
-    </div>
-
-    <!-- ADMIN -->
-    <div id="viewAdmin" class="card hidden">
-      <div class="topbar">
-        <div>
-          <div class="brand-title">Dashboard Admin</div>
-          <div class="brand-sub">Admin: <strong id="adminNama"></strong></div>
-        </div>
-        <button class="btn-outline btn-sm" onclick="logout()">Keluar</button>
-      </div>
-
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">Karyawan Absen</div>
-          <div class="kpi-value" id="kpiAbsen">0</div>
-          <div class="kpi-sub">Tanggal: <span id="kpiTanggalAbsen">-</span></div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Total Karyawan</div>
-          <div class="kpi-value" id="kpiTotalKaryawan">0</div>
-          <div class="kpi-sub" id="kpiSubKaryawan">Karyawan aktif</div>
+    <!-- SECTION 1: LOGIN -->
+    <section id="loginSection" class="row justify-content-center my-4">
+      <div class="col-12 col-md-6 col-lg-4">
+        <div class="card p-4">
+          <div class="text-center mb-4">
+            <div class="display-6 text-teal mb-2" style="color: var(--primary);">
+              <i class="bi bi-cup-hot-fill"></i>
+            </div>
+            <h4 class="fw-bold mb-1">Masuk Sistem</h4>
+            <p class="text-muted small mb-0">Gunakan akun Petugas atau Admin</p>
+          </div>
+          <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="mb-3">
+              <label for="username" class="form-label fw-semibold">Username</label>
+              <input type="text" id="username" class="form-control form-control-lg" required autocomplete="username" placeholder="Masukkan username" />
+            </div>
+            <div class="mb-3">
+              <label for="password" class="form-label fw-semibold">Password</label>
+              <input type="password" id="password" class="form-control form-control-lg" required autocomplete="current-password" placeholder="Masukkan password" />
+            </div>
+            <button type="submit" id="btnLogin" class="btn btn-success btn-lg w-100 fw-semibold">
+              <i class="bi bi-box-arrow-in-right me-1"></i> Masuk
+            </button>
+          </form>
         </div>
       </div>
+    </section>
 
-      <div class="tabs">
-        <button class="tab-btn active" id="tabBtnAbsen" onclick="switchAdminTab('absen')">Rincian Absensi</button>
-        <button class="tab-btn" id="tabBtnKaryawan" onclick="switchAdminTab('karyawan')">Data Karyawan</button>
-      </div>
+    <!-- SECTION 2: PETUGAS SCANNER -->
+    <section id="petugasSection" class="d-none">
+      <div class="row g-4">
+        <div class="col-12 col-lg-6">
+          <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <h5 class="fw-bold mb-0">Scan QR / Barcode Karyawan</h5>
+                <small class="text-muted">Batas waktu absen makan siang: <strong>10:00 WIB</strong></small>
+              </div>
+              <span class="badge bg-info text-dark" id="jamSekarang">--:--</span>
+            </div>
 
-      <div id="tabAbsen">
-        <div class="section-header">
-          <h3 class="section-title">Rincian Absensi (<span id="labelTanggalRincian">-</span>)</h3>
-          <div class="toolbar-right">
-            <input type="date" id="filterTanggal" class="date-input" onchange="muatDataAdmin()">
-            <button class="btn-outline btn-sm" onclick="muatDataAdmin()">Refresh</button>
-            <button class="btn-success btn-sm" onclick="cetakLaporanPdf()">Cetak PDF</button>
+            <div id="qr-reader" class="mb-3"></div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <button type="button" id="btnStartCam" class="btn btn-primary btn-sm" onclick="startScanner()">
+                <i class="bi bi-camera-video"></i> Nyalakan Kamera
+              </button>
+              <button type="button" id="btnStopCam" class="btn btn-outline-secondary btn-sm" onclick="stopScanner()">
+                <i class="bi bi-camera-video-off"></i> Matikan Kamera
+              </button>
+            </div>
+
+            <hr />
+            <form onsubmit="handleManualScan(event)" class="row g-2">
+              <div class="col-8 col-sm-9">
+                <input type="text" id="manualCode" class="form-control" placeholder="Input manual ID / NIK / Kode..." />
+              </div>
+              <div class="col-4 col-sm-3 d-grid">
+                <button type="submit" class="btn btn-dark">Absen</button>
+              </div>
+            </form>
           </div>
         </div>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
+        <div class="col-12 col-lg-6">
+          <div class="card p-4 mb-4">
+            <h6 class="text-muted fw-semibold mb-1">Total Porsi / Karyawan Absen Hari Ini</h6>
+            <div class="d-flex align-items-baseline justify-content-between">
+              <div id="petugasTotalHariIni" class="kpi-value">0</div>
+              <button type="button" class="btn btn-sm btn-outline-primary" onclick="refreshPetugasStats()">
+                <i class="bi bi-arrow-clockwise"></i> Refresh
+              </button>
+            </div>
+          </div>
+
+          <div class="card p-4">
+            <h6 class="fw-bold mb-3">Riwayat Scan Terakhir</h6>
+            <div id="scanResultBox" class="alert alert-secondary mb-0">
+              Menunggu hasil scan kode karyawan...
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: ADMIN DASHBOARD -->
+    <section id="adminSection" class="d-none">
+      <!-- KPI Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6">
+          <div class="card kpi-card p-4">
+            <div class="text-muted small fw-semibold">Karyawan Absen (Hari Ini)</div>
+            <div id="kpiAbsen" class="kpi-value mt-1">0</div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6">
+          <div class="card kpi-card p-4" style="border-left-color: #2563eb;">
+            <div class="text-muted small fw-semibold">Total Karyawan Terdaftar</div>
+            <div id="kpiTotalKaryawan" class="kpi-value mt-1">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter & Laporan Harian -->
+      <div class="card p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+          <h5 class="fw-bold mb-0">Rincian Absensi Makan Siang</h5>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <input type="date" id="filterTanggal" class="form-control form-control-sm" style="width:auto;" onchange="loadAbsensiTanggal()" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="loadAbsensiTanggal()">
+              <i class="bi bi-search"></i> Tampilkan
+            </button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="cetakLaporanPDF()">
+              <i class="bi bi-file-earmark-pdf"></i> Cetak PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-striped table-hover align-middle mb-0">
+            <thead class="table-light">
               <tr>
-                <th style="width:52px; text-align:center;">No</th>
-                <th>NIK</th>
-                <th>Nama</th>
-                <th style="width:105px; text-align:center;">Jam scan</th>
+                <th>No</th>
+                <th>Waktu</th>
+                <th>ID / NIK</th>
+                <th>Nama Karyawan</th>
+                <th>Divisi / Keterangan</th>
+                <th>Porsi</th>
               </tr>
             </thead>
-            <tbody id="tabelAbsenBody">
-              <tr><td colspan="4" style="text-align:center; color:#64748b;">Memuat data...</td></tr>
+            <tbody id="tbodyAbsensi">
+              <tr><td colspan="6" class="text-center text-muted py-3">Belum ada data absensi.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <div id="tabKaryawan" class="hidden">
-        <div class="form-box">
-          <div class="section-title" id="formTitle" style="margin-bottom:10px;">Tambah Karyawan</div>
-          <input type="hidden" id="formMode" value="create">
-
-          <div class="form-group">
-            <label for="empNik">NIK (Kode Barcode / QR)</label>
-            <input type="text" id="empNik" placeholder="Contoh: 123456">
+      <!-- CRUD Karyawan & Cetak QR -->
+      <div class="card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+          <h5 class="fw-bold mb-0">Data Karyawan & Cetak QR</h5>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-success btn-sm" onclick="openKaryawanModal()">
+              <i class="bi bi-person-plus"></i> Tambah Karyawan
+            </button>
+            <button type="button" class="btn btn-dark btn-sm" onclick="bukaModalCetakQR()">
+              <i class="bi bi-qr-code"></i> Cetak Semua QR
+            </button>
           </div>
-          <div class="form-group">
-            <label for="empNama">Nama Lengkap</label>
-            <input type="text" id="empNama" placeholder="Nama karyawan">
-          </div>
-          <div class="form-group">
-            <label for="empDivisi">Divisi</label>
-            <input type="text" id="empDivisi" placeholder="Contoh: Produksi">
-          </div>
-          <div class="form-group">
-            <label for="empAktif">Status Aktif</label>
-            <select id="empAktif">
-              <option value="YA">YA</option>
-              <option value="TIDAK">TIDAK</option>
-            </select>
-          </div>
-
-          <div style="display:flex; gap:8px;">
-            <button class="btn-primary" onclick="simpanDataKaryawan()">Simpan</button>
-            <button class="btn-outline hidden" id="btnBatalEdit" onclick="resetFormKaryawan()">Batal</button>
-          </div>
-          <div id="crudStatus" class="alert hidden"></div>
         </div>
 
-        <div class="form-group">
-          <input type="text" id="cariKaryawan" placeholder="Cari NIK atau nama karyawan..." onkeyup="filterTabelKaryawan()">
-        </div>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-light">
               <tr>
-                <th>NIK</th>
+                <th>No</th>
+                <th>ID / NIK</th>
                 <th>Nama</th>
-                <th>Divisi</th>
-                <th>Aktif</th>
-                <th style="width:115px;">Aksi</th>
+                <th>Divisi / Jabatan</th>
+                <th class="text-center no-print" style="width: 190px;">Aksi</th>
               </tr>
             </thead>
-            <tbody id="tabelKaryawanBody"></tbody>
+            <tbody id="tbodyKaryawan">
+              <tr><td colspan="5" class="text-center text-muted py-3">Memuat data karyawan...</td></tr>
+            </tbody>
           </table>
         </div>
       </div>
-    </div>
+    </section>
+  </main>
 
+  <!-- Modal Tambah / Edit Karyawan -->
+  <div class="modal fade no-print" id="karyawanModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="karyawanForm" onsubmit="saveKaryawan(event)">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold" id="karyawanModalTitle">Tambah Karyawan</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="empEditMode" value="create" />
+            <input type="hidden" id="empOriginalId" value="" />
+            <div class="mb-3">
+              <label for="empId" class="form-label fw-semibold">ID / NIK (Isi QR Code)</label>
+              <input type="text" id="empId" class="form-control" required placeholder="Contoh: KRY001" />
+            </div>
+            <div class="mb-3">
+              <label for="empNama" class="form-label fw-semibold">Nama Lengkap</label>
+              <input type="text" id="empNama" class="form-control" required placeholder="Nama karyawan" />
+            </div>
+            <div class="mb-3">
+              <label for="empDivisi" class="form-label fw-semibold">Divisi / Bagian</label>
+              <input type="text" id="empDivisi" class="form-control" placeholder="Contoh: Produksi / Gudang" />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-success">Simpan</button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 
+  <!-- Modal & Area Cetak QR Karyawan -->
+  <div class="modal fade no-print" id="cetakQrModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="bi bi-qr-code me-2"></i>Pratinjau Kartu QR Karyawan</h5>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-primary btn-sm" onclick="cetakKartuQR()">
+              <i class="bi bi-printer"></i> Cetak / Simpan PDF
+            </button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
+        </div>
+        <div class="modal-body bg-light" id="qrPrintArea">
+          <div class="print-only-header">
+            <h4 class="fw-bold mb-1">KARTU QR ABSENSI MAKAN SIANG KARYAWAN</h4>
+            <p class="small text-muted mb-0">Arahkan kode QR ke kamera petugas sebelum pukul 10:00 WIB</p>
+          </div>
+          <div id="areaKartuQR" class="qr-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
-    // GANTI DENGAN URL WEB APP (/exec) DARI GOOGLE APPS SCRIPT ANDA
+    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT (/exec) ANDA
     const API_URL = "https://script.google.com/macros/s/AKfycbz3GJh1Q3COStdH307X7AKBvD-mgjbezqTdeADLlvtdGKe_UB7gHW6D3A9Z28A7-UcC/exec";
 
     let currentUser = null;
+    let daftarKaryawan = [];
     let html5QrCode = null;
-    let isProcessingScan = false;
-    let cacheKaryawan = [];
-    let cacheLogTanggal = [];
-    let cacheTanggalAktif = "";
-    let autoRefreshTimer = null;
+    let isScannerRunning = false;
+    let lastScannedCode = "";
+    let lastScanTimestamp = 0;
 
-    // Panggilan API ke Google Apps Script (text/plain menghindari preflight CORS)
-    async function callApi(action, payload = {}) {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action, payload })
+    let karyawanModalInstance = null;
+    let cetakQrModalInstance = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      karyawanModalInstance = new bootstrap.Modal(document.getElementById("karyawanModal"));
+      cetakQrModalInstance = new bootstrap.Modal(document.getElementById("cetakQrModal"));
+
+      const todayStr = getTodayISO();
+      document.getElementById("filterTanggal").value = todayStr;
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      window.addEventListener("afterprint", () => {
+        document.body.classList.remove("printing-qr");
+        document.body.classList.remove("printing-report");
       });
-      if (!res.ok) {
-        throw new Error("HTTP " + res.status);
-      }
-      return await res.json();
+    });
+
+    function getTodayISO() {
+      const now = new Date();
+      const tzOffset = now.getTimezoneOffset() * 60000;
+      return new Date(now - tzOffset).toISOString().slice(0, 10);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const jam = String(now.getHours()).padStart(2, "0");
+      const menit = String(now.getMinutes()).padStart(2, "0");
+      const detik = String(now.getSeconds()).padStart(2, "0");
+      const el = document.getElementById("jamSekarang");
+      if (el) el.textContent = `${jam}:${menit}:${detik}`;
+    }
+
+    function showAlert(message, type = "info") {
+      const container = document.getElementById("alertContainer");
+      container.innerHTML = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+          ${escapeHtml(message)}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      `;
     }
 
     function escapeHtml(str) {
-      return String(str || "")
+      return String(str ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
 
-    // ==================== LOGIN & SESSION ====================
-    async function handleLogin() {
-      const username = document.getElementById("loginUser").value;
-      const password = document.getElementById("loginPass").value;
+    async function callApi(action, payload = {}) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, payload })
+      });
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        return { ok: false, message: text || "Respons tidak valid dari server." };
+      }
+    }
+
+    // ================= AUTH =================
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
       const btn = document.getElementById("btnLogin");
-      const statusEl = document.getElementById("loginStatus");
 
       btn.disabled = true;
-      btn.textContent = "Memeriksa...";
-      statusEl.classList.add("hidden");
+      btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Memproses...`;
 
       try {
-        const res = await callApi("login", { username, password });
-        if (!res.ok) {
-          statusEl.textContent = res.pesan;
-          statusEl.className = "alert alert-err";
+        const data = await callApi("login", { username, password });
+        if (!data.ok) {
+          showAlert(data.message || "Username atau password salah.", "danger");
           return;
         }
-        currentUser = res.user;
-        sessionStorage.setItem("absenUser", JSON.stringify(currentUser));
-        bukaHalamanSesuaiRole();
+
+        currentUser = data.user || { username, role: data.role || "petugas", nama: data.nama || username };
+        const role = String(currentUser.role || "").toLowerCase();
+
+        document.getElementById("alertContainer").innerHTML = "";
+        document.getElementById("loginSection").classList.add("d-none");
+        document.getElementById("userBar").classList.remove("d-none");
+        document.getElementById("userBar").classList.add("d-flex");
+        document.getElementById("userBadge").textContent = `${currentUser.nama || currentUser.username} (${role.toUpperCase()})`;
+
+        if (role === "admin") {
+          document.getElementById("adminSection").classList.remove("d-none");
+          document.getElementById("petugasSection").classList.add("d-none");
+          await loadAdminDashboard();
+        } else {
+          document.getElementById("petugasSection").classList.remove("d-none");
+          document.getElementById("adminSection").classList.add("d-none");
+          await refreshPetugasStats();
+          await startScanner();
+        }
       } catch (err) {
-        statusEl.textContent = "Terjadi kesalahan koneksi: " + err.message;
-        statusEl.className = "alert alert-err";
+        showAlert("Gagal terhubung ke API: " + err.message, "danger");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Masuk";
+        btn.innerHTML = `<i class="bi bi-box-arrow-in-right me-1"></i> Masuk`;
       }
     }
 
-    function bukaHalamanSesuaiRole() {
-      document.getElementById("viewLogin").classList.add("hidden");
-      document.getElementById("viewPetugas").classList.add("hidden");
-      document.getElementById("viewAdmin").classList.add("hidden");
-      if (autoRefreshTimer) clearInterval(autoRefreshTimer);
-
-      if (currentUser.role === "petugas") {
-        document.getElementById("petugasNama").textContent = currentUser.nama;
-        document.getElementById("viewPetugas").classList.remove("hidden");
-        muatTotalPetugas();
-        mulaiKamera();
-      } else if (currentUser.role === "admin") {
-        document.getElementById("adminNama").textContent = currentUser.nama;
-        document.getElementById("viewAdmin").classList.remove("hidden");
-        muatDataAdmin();
-        autoRefreshTimer = setInterval(function() {
-          if (!document.getElementById("viewAdmin").classList.contains("hidden")) {
-            muatDataAdmin(true);
-          }
-        }, 20000);
-      }
-    }
-
-    function logout() {
-      if (autoRefreshTimer) clearInterval(autoRefreshTimer);
-      if (html5QrCode) {
-        html5QrCode.stop().catch(() => {});
-      }
+    async function logout() {
+      await stopScanner();
       currentUser = null;
-      sessionStorage.removeItem("absenUser");
-      document.getElementById("loginPass").value = "";
-      document.getElementById("viewPetugas").classList.add("hidden");
-      document.getElementById("viewAdmin").classList.add("hidden");
-      document.getElementById("viewLogin").classList.remove("hidden");
+      document.getElementById("loginForm").reset();
+      document.getElementById("userBar").classList.add("d-none");
+      document.getElementById("userBar").classList.remove("d-flex");
+      document.getElementById("petugasSection").classList.add("d-none");
+      document.getElementById("adminSection").classList.add("d-none");
+      document.getElementById("loginSection").classList.remove("d-none");
     }
 
-    // ==================== SCANNER PETUGAS ====================
-    function setScanStatus(teks, tipe) {
-      const el = document.getElementById("scanStatus");
-      el.textContent = teks;
-      el.className = "alert alert-" + tipe;
-    }
-
-    async function muatTotalPetugas() {
+    // ================= PETUGAS SCANNER =================
+    async function startScanner() {
+      if (isScannerRunning) return;
       try {
-        const res = await callApi("totalHariIni");
-        if (res.ok && typeof res.total === "number") {
-          document.getElementById("totalPorsiPetugas").textContent = res.total;
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode("qr-reader");
         }
-      } catch (e) {}
-    }
-
-    async function onScanSuccess(decodedText) {
-      if (isProcessingScan) return;
-      isProcessingScan = true;
-      setScanStatus("Memproses kode: " + decodedText + "...", "info");
-
-      try {
-        const res = await callApi("scan", {
-          kodeScan: decodedText,
-          namaPetugas: currentUser ? currentUser.nama : "Petugas"
-        });
-        if (typeof res.totalPorsi === "number") {
-          document.getElementById("totalPorsiPetugas").textContent = res.totalPorsi;
-        }
-        setScanStatus(res.pesan, res.ok ? "ok" : "err");
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 230, height: 230 } },
+          (decodedText) => {
+            const code = String(decodedText || "").trim();
+            const now = Date.now();
+            if (!code) return;
+            if (code === lastScannedCode && now - lastScanTimestamp < 2500) return;
+            lastScannedCode = code;
+            lastScanTimestamp = now;
+            submitScan(code);
+          },
+          () => {}
+        );
+        isScannerRunning = true;
       } catch (err) {
-        setScanStatus("Gagal memproses: " + err.message, "err");
-      } finally {
-        setTimeout(function() {
-          isProcessingScan = false;
-          setScanStatus("Siap scan berikutnya...", "info");
-        }, 1800);
+        document.getElementById("scanResultBox").className = "alert alert-warning mb-0";
+        document.getElementById("scanResultBox").textContent =
+          "Kamera belum aktif (" + err.message + "). Anda tetap bisa input kode secara manual.";
       }
     }
 
-    function mulaiKamera() {
-      if (html5QrCode) {
-        html5QrCode.stop().then(() => startScanner()).catch(() => startScanner());
-      } else {
-        html5QrCode = new Html5Qrcode("reader");
-        startScanner();
+    async function stopScanner() {
+      if (html5QrCode && isScannerRunning) {
+        try {
+          await html5QrCode.stop();
+        } catch (e) {}
+        isScannerRunning = false;
       }
     }
 
-    function startScanner() {
-      isProcessingScan = false;
-      setScanStatus("Membuka kamera...", "info");
-      html5QrCode.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 230, height: 150 } },
-        onScanSuccess,
-        function() {}
-      ).catch(function(err) {
-        setScanStatus("Kamera tidak dapat diakses: " + err, "err");
-      });
+    async function handleManualScan(e) {
+      e.preventDefault();
+      const input = document.getElementById("manualCode");
+      const code = input.value.trim();
+      if (!code) return;
+      await submitScan(code);
+      input.value = "";
+      input.focus();
     }
 
-    // ==================== ADMIN DASHBOARD & CRUD ====================
-    function switchAdminTab(tab) {
-      document.getElementById("tabAbsen").classList.toggle("hidden", tab !== "absen");
-      document.getElementById("tabKaryawan").classList.toggle("hidden", tab !== "karyawan");
-      document.getElementById("tabBtnAbsen").classList.toggle("active", tab === "absen");
-      document.getElementById("tabBtnKaryawan").classList.toggle("active", tab === "karyawan");
-    }
-
-    async function muatDataAdmin(silent) {
-      const dateInput = document.getElementById("filterTanggal");
-      const tanggalDipilih = dateInput.value || "";
+    async function submitScan(kode) {
+      const box = document.getElementById("scanResultBox");
+      box.className = "alert alert-info mb-0";
+      box.textContent = `Memproses scan: ${kode}...`;
 
       try {
-        const data = await callApi("adminDashboard", { tanggal: tanggalDipilih });
-        if (!data.ok) return;
-
-        if (!dateInput.value && data.today) {
-          dateInput.value = data.today;
-        }
-
-        cacheTanggalAktif = data.tanggal;
-        cacheLogTanggal = data.logTanggal || [];
-        cacheKaryawan = data.karyawanList || [];
-
-        document.getElementById("kpiAbsen").textContent = data.jumlahAbsen;
-        document.getElementById("kpiTotalKaryawan").textContent = data.totalKaryawan;
-        document.getElementById("kpiTanggalAbsen").textContent = data.tanggal;
-        document.getElementById("kpiSubKaryawan").textContent =
-          "Karyawan aktif (Total terdaftar: " + data.totalKaryawanTerdaftar + ")";
-        document.getElementById("labelTanggalRincian").textContent = data.tanggal;
-
-        const tbodyAbsen = document.getElementById("tabelAbsenBody");
-        if (cacheLogTanggal.length === 0) {
-          tbodyAbsen.innerHTML =
-            "<tr><td colspan='4' style='text-align:center; color:#64748b;'>Tidak ada data absensi pada tanggal " +
-            escapeHtml(data.tanggal) + ".</td></tr>";
-        } else {
-          tbodyAbsen.innerHTML = cacheLogTanggal.map((item, idx) =>
-            `<tr>
-              <td style="text-align:center;">${idx + 1}</td>
-              <td>${escapeHtml(item.nik)}</td>
-              <td>${escapeHtml(item.nama)}</td>
-              <td style="text-align:center;">${escapeHtml(item.jam)}</td>
-            </tr>`
-          ).join("");
-        }
-
-        const q = document.getElementById("cariKaryawan").value.trim();
-        if (!q || !silent) {
-          filterTabelKaryawan();
-        }
-      } catch (e) {}
-    }
-
-    function renderTabelKaryawan(list) {
-      const tbody = document.getElementById("tabelKaryawanBody");
-      if (!list || list.length === 0) {
-        tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#64748b;'>Belum ada data karyawan.</td></tr>";
-        return;
-      }
-
-      tbody.innerHTML = list.map(k =>
-        `<tr>
-          <td>${escapeHtml(k.nik)}</td>
-          <td>${escapeHtml(k.nama)}</td>
-          <td>${escapeHtml(k.divisi)}</td>
-          <td>${escapeHtml(k.aktif)}</td>
-          <td>
-            <button class="btn-warning" onclick="editKaryawan('${escapeHtml(k.nik)}')">Edit</button>
-            <button class="btn-danger" onclick="konfirmasiHapus('${escapeHtml(k.nik)}', '${escapeHtml(k.nama)}')">Hapus</button>
-          </td>
-        </tr>`
-      ).join("");
-    }
-
-    function filterTabelKaryawan() {
-      const q = document.getElementById("cariKaryawan").value.toLowerCase().trim();
-      if (!q) {
-        renderTabelKaryawan(cacheKaryawan);
-        return;
-      }
-      const filtered = cacheKaryawan.filter(k =>
-        k.nik.toLowerCase().includes(q) ||
-        k.nama.toLowerCase().includes(q) ||
-        k.divisi.toLowerCase().includes(q)
-      );
-      renderTabelKaryawan(filtered);
-    }
-
-    async function simpanDataKaryawan() {
-      const mode = document.getElementById("formMode").value;
-      const dataKaryawan = {
-        nik: document.getElementById("empNik").value,
-        nama: document.getElementById("empNama").value,
-        divisi: document.getElementById("empDivisi").value,
-        aktif: document.getElementById("empAktif").value
-      };
-      const statusEl = document.getElementById("crudStatus");
-
-      try {
-        const res = await callApi("simpanKaryawan", { data: dataKaryawan, mode });
-        statusEl.textContent = res.pesan;
-        statusEl.className = "alert " + (res.ok ? "alert-ok" : "alert-err");
+        const res = await callApi("scanAbsen", { kode, petugas: currentUser?.username || "" });
         if (res.ok) {
-          resetFormKaryawan();
-          muatDataAdmin();
+          box.className = "alert alert-success mb-0";
+          box.innerHTML = `
+            <strong>Berhasil Absen!</strong><br/>
+            Kode: <strong>${escapeHtml(kode)}</strong><br/>
+            ${escapeHtml(res.message || "Tercatat 1 porsi makan siang.")}
+          `;
+          await refreshPetugasStats();
+        } else {
+          box.className = "alert alert-danger mb-0";
+          box.innerHTML = `
+            <strong>Ditolak / Gagal:</strong><br/>
+            ${escapeHtml(res.message || "Scan tidak valid.")}
+          `;
         }
       } catch (err) {
-        statusEl.textContent = "Error: " + err.message;
-        statusEl.className = "alert alert-err";
+        box.className = "alert alert-danger mb-0";
+        box.textContent = "Error jaringan saat scan: " + err.message;
       }
     }
 
-    function editKaryawan(nik) {
-      const emp = cacheKaryawan.find(k => k.nik === nik);
-      if (!emp) return;
-
-      document.getElementById("formMode").value = "update";
-      document.getElementById("formTitle").textContent = "Edit Karyawan (" + emp.nik + ")";
-      document.getElementById("empNik").value = emp.nik;
-      document.getElementById("empNik").disabled = true;
-      document.getElementById("empNama").value = emp.nama;
-      document.getElementById("empDivisi").value = emp.divisi;
-      document.getElementById("empAktif").value = emp.aktif;
-      document.getElementById("btnBatalEdit").classList.remove("hidden");
+    async function refreshPetugasStats() {
+      try {
+        const res = await callApi("totalHariIni", { tanggal: getTodayISO() });
+        if (res.ok) {
+          const total = res.total ?? res.totalAbsen ?? res.count ?? 0;
+          document.getElementById("petugasTotalHariIni").textContent = total;
+        }
+      } catch (e) {}
     }
 
-    function resetFormKaryawan() {
-      document.getElementById("formMode").value = "create";
-      document.getElementById("formTitle").textContent = "Tambah Karyawan";
-      document.getElementById("empNik").value = "";
-      document.getElementById("empNik").disabled = false;
+    // ================= ADMIN DASHBOARD =================
+    async function loadAdminDashboard() {
+      await Promise.all([
+        loadKaryawanList(),
+        loadAbsensiTanggal()
+      ]);
+    }
+
+    async function loadKaryawanList() {
+      const tbody = document.getElementById("tbodyKaryawan");
+      tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">Memuat data karyawan...</td></tr>`;
+
+      try {
+        const res = await callApi("getKaryawan", {});
+        const list = Array.isArray(res.data) ? res.data : (Array.isArray(res.karyawan) ? res.karyawan : []);
+        daftarKaryawan = list;
+        document.getElementById("kpiTotalKaryawan").textContent = list.length;
+
+        if (!list.length) {
+          tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">Belum ada karyawan terdaftar.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map((emp, i) => {
+          const idVal = getEmpId(emp);
+          const namaVal = getEmpNama(emp);
+          const divisiVal = getEmpDivisi(emp);
+          return `
+            <tr>
+              <td>${i + 1}</td>
+              <td><strong>${escapeHtml(idVal)}</strong></td>
+              <td>${escapeHtml(namaVal)}</td>
+              <td>${escapeHtml(divisiVal)}</td>
+              <td class="text-center no-print">
+                <button type="button" class="btn btn-outline-dark btn-sm" title="Cetak QR" onclick="cetakQRKaryawan('${escapeJs(idVal)}')">
+                  <i class="bi bi-qr-code"></i>
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm" title="Edit" onclick="editKaryawan('${escapeJs(idVal)}')">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm" title="Hapus" onclick="hapusKaryawan('${escapeJs(idVal)}')">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-3">Gagal memuat karyawan: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function escapeJs(str) {
+      return String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    function getEmpId(emp) {
+      return String(emp?.id ?? emp?.nik ?? emp?.kode ?? "").trim();
+    }
+
+    function getEmpNama(emp) {
+      return String(emp?.nama ?? emp?.name ?? getEmpId(emp)).trim();
+    }
+
+    function getEmpDivisi(emp) {
+      return String(emp?.divisi ?? emp?.bagian ?? emp?.jabatan ?? "-").trim();
+    }
+
+    async function loadAbsensiTanggal() {
+      const tanggal = document.getElementById("filterTanggal").value || getTodayISO();
+      const tbody = document.getElementById("tbodyAbsensi");
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Memuat rincian absensi...</td></tr>`;
+
+      try {
+        const res = await callApi("getAbsensi", { tanggal });
+        const rows = Array.isArray(res.data) ? res.data : (Array.isArray(res.absensi) ? res.absensi : []);
+
+        if (tanggal === getTodayISO()) {
+          document.getElementById("kpiAbsen").textContent = res.total ?? rows.length;
+        }
+
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Tidak ada absensi pada tanggal ${escapeHtml(tanggal)}.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = rows.map((r, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${escapeHtml(r.waktu || r.jam || "-")}</td>
+            <td><strong>${escapeHtml(r.id || r.nik || r.kode || "-")}</strong></td>
+            <td>${escapeHtml(r.nama || "-")}</td>
+            <td>${escapeHtml(r.divisi || r.keterangan || "-")}</td>
+            <td>${escapeHtml(r.porsi ?? 1)}</td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-3">Gagal memuat absensi: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function cetakLaporanPDF() {
+      document.body.classList.remove("printing-qr");
+      document.body.classList.add("printing-report");
+      window.print();
+    }
+
+    // ================= CRUD KARYAWAN =================
+    function openKaryawanModal() {
+      document.getElementById("karyawanModalTitle").textContent = "Tambah Karyawan";
+      document.getElementById("empEditMode").value = "create";
+      document.getElementById("empOriginalId").value = "";
+      document.getElementById("empId").value = "";
       document.getElementById("empNama").value = "";
       document.getElementById("empDivisi").value = "";
-      document.getElementById("empAktif").value = "YA";
-      document.getElementById("btnBatalEdit").classList.add("hidden");
+      karyawanModalInstance.show();
     }
 
-    async function konfirmasiHapus(nik, nama) {
-      if (!confirm("Hapus data karyawan " + nama + " (NIK: " + nik + ")?")) return;
-      const statusEl = document.getElementById("crudStatus");
+    function editKaryawan(idTarget) {
+      const emp = daftarKaryawan.find((item) => getEmpId(item) === idTarget);
+      if (!emp) return;
 
-      try {
-        const res = await callApi("hapusKaryawan", { nik });
-        statusEl.textContent = res.pesan;
-        statusEl.className = "alert " + (res.ok ? "alert-ok" : "alert-err");
-        if (res.ok) muatDataAdmin();
-      } catch (err) {
-        statusEl.textContent = "Error: " + err.message;
-        statusEl.className = "alert alert-err";
+      document.getElementById("karyawanModalTitle").textContent = "Edit Karyawan";
+      document.getElementById("empEditMode").value = "update";
+      document.getElementById("empOriginalId").value = getEmpId(emp);
+      document.getElementById("empId").value = getEmpId(emp);
+      document.getElementById("empNama").value = getEmpNama(emp);
+      document.getElementById("empDivisi").value = getEmpDivisi(emp) === "-" ? "" : getEmpDivisi(emp);
+      karyawanModalInstance.show();
+    }
+
+    async function saveKaryawan(e) {
+      e.preventDefault();
+      const mode = document.getElementById("empEditMode").value;
+      const originalId = document.getElementById("empOriginalId").value;
+      const id = document.getElementById("empId").value.trim();
+      const nama = document.getElementById("empNama").value.trim();
+      const divisi = document.getElementById("empDivisi").value.trim();
+
+      const action = mode === "update" ? "updateKaryawan" : "addKaryawan";
+      const res = await callApi(action, { originalId, id, nama, divisi });
+
+      if (res.ok) {
+        karyawanModalInstance.hide();
+        showAlert(res.message || "Data karyawan berhasil disimpan.", "success");
+        await loadKaryawanList();
+      } else {
+        showAlert(res.message || "Gagal menyimpan data karyawan.", "danger");
       }
     }
 
-    // ==================== CETAK LAPORAN PDF ====================
-    function cetakLaporanPdf() {
-      if (!cacheLogTanggal || cacheLogTanggal.length === 0) {
-        alert("Tidak ada data absensi pada tanggal " + (cacheTanggalAktif || "") + " untuk dicetak.");
+    async function hapusKaryawan(id) {
+      if (!confirm(`Hapus karyawan dengan ID "${id}"?`)) return;
+      const res = await callApi("deleteKaryawan", { id });
+      if (res.ok) {
+        showAlert(res.message || "Karyawan berhasil dihapus.", "success");
+        await loadKaryawanList();
+      } else {
+        showAlert(res.message || "Gagal menghapus karyawan.", "danger");
+      }
+    }
+
+    // ================= CETAK QR KARYAWAN =================
+    function bukaModalCetakQR(listKhusus = null) {
+      const list = Array.isArray(listKhusus) ? listKhusus : daftarKaryawan;
+      const container = document.getElementById("areaKartuQR");
+      container.innerHTML = "";
+
+      if (!list.length) {
+        container.innerHTML = `<div class="alert alert-warning mb-0">Belum ada data karyawan untuk dicetak QR-nya.</div>`;
+        cetakQrModalInstance.show();
         return;
       }
 
-      const barisHtml = cacheLogTanggal.map((item, idx) => `
-        <tr>
-          <td style="text-align:center;">${idx + 1}</td>
-          <td>${escapeHtml(item.nik)}</td>
-          <td>${escapeHtml(item.nama)}</td>
-          <td style="text-align:center;">${escapeHtml(item.jam)}</td>
-        </tr>
-      `).join("");
+      list.forEach((emp, idx) => {
+        const kodeQR = getEmpId(emp);
+        const nama = getEmpNama(emp);
+        const divisi = getEmpDivisi(emp);
 
-      const htmlLaporan = `
-        <!DOCTYPE html>
-        <html lang="id">
-        <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Laporan Absensi Makan Siang - ${escapeHtml(cacheTanggalAktif)}</title>
-          <style>
-            body { font-family: Arial, sans-serif; margin: 24px; color: #0f172a; }
-            h2 { margin: 0 0 6px 0; font-size: 18px; }
-            .meta { font-size: 13px; color: #475569; margin-bottom: 16px; }
-            table { width: 100%; border-collapse: collapse; font-size: 13px; }
-            th, td { border: 1px solid #334155; padding: 7px 9px; }
-            th { background: #f1f5f9; text-align: left; }
-            th.center { text-align: center; }
-            .summary { margin-top: 12px; font-size: 13px; font-weight: bold; }
-            @media print { body { margin: 12px; } }
-          </style>
-        </head>
-        <body>
-          <h2>LAPORAN ABSENSI MAKAN SIANG KARYAWAN</h2>
-          <div class="meta">
-            Tanggal: <strong>${escapeHtml(cacheTanggalAktif)}</strong><br>
-            Dicetak oleh: ${escapeHtml(currentUser ? currentUser.nama : "Admin")}
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th class="center" style="width:55px;">No</th>
-                <th>NIK</th>
-                <th>Nama</th>
-                <th class="center" style="width:110px;">Jam scan</th>
-              </tr>
-            </thead>
-            <tbody>${barisHtml}</tbody>
-          </table>
-          <div class="summary">Total Karyawan Absen: ${cacheLogTanggal.length}</div>
-          <script>
-            window.onload = function() {
-              setTimeout(function() { window.print(); }, 250);
-            };
-          <\/script>
-        </body>
-        </html>
-      `;
+        const card = document.createElement("div");
+        card.className = "qr-card";
 
-      const win = window.open("", "_blank");
-      if (!win) {
-        alert("Pop-up diblokir browser. Izinkan pop-up untuk membuka laporan PDF.");
-        return;
-      }
-      win.document.open();
-      win.document.write(htmlLaporan);
-      win.document.close();
+        const qrBox = document.createElement("div");
+        qrBox.className = "qr-box";
+        qrBox.id = `qr-code-target-${idx}`;
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "qr-name";
+        nameEl.textContent = nama;
+
+        const subEl = document.createElement("div");
+        subEl.className = "qr-sub";
+        subEl.textContent = `${kodeQR}${divisi && divisi !== "-" ? " • " + divisi : ""}`;
+
+        card.appendChild(qrBox);
+        card.appendChild(nameEl);
+        card.appendChild(subEl);
+        container.appendChild(card);
+
+        if (kodeQR && typeof QRCode !== "undefined") {
+          new QRCode(qrBox, {
+            text: kodeQR,
+            width: 124,
+            height: 124,
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        }
+      });
+
+      cetakQrModalInstance.show();
     }
 
-    window.onload = function() {
-      const saved = sessionStorage.getItem("absenUser");
-      if (saved) {
-        currentUser = JSON.parse(saved);
-        bukaHalamanSesuaiRole();
-      }
-    };
+    function cetakQRKaryawan(idTarget) {
+      const emp = daftarKaryawan.find((item) => getEmpId(item) === idTarget);
+      bukaModalCetakQR(emp ? [emp] : []);
+    }
+
+    function cetakKartuQR() {
+      document.body.classList.remove("printing-report");
+      document.body.classList.add("printing-qr");
+      window.print();
+    }
   </script>
 </body>
 </html>
