@@ -762,37 +762,53 @@ function cetakQRByNik(nikTarget) {
     }
 
     async function loadAbsensiTanggal() {
-      const tanggal = document.getElementById("filterTanggal").value || getTodayISO();
-      const tbody = document.getElementById("tbodyAbsensi");
-      tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Memuat rincian absensi...</td></tr>`;
+  const tanggal = document.getElementById("filterTanggal").value || getTodayISO();
+  const tbody = document.getElementById("tbodyAbsensi");
+  const kpiEl = document.getElementById("kpiAbsen");
+  tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Memuat rincian absensi...</td></tr>`;
 
-      try {
-        const res = await callApi("getAbsensi", { tanggal });
-        const rows = Array.isArray(res.data) ? res.data : (Array.isArray(res.absensi) ? res.absensi : []);
+  try {
+    const res = await callApi("getAbsensi", { tanggal });
+    const rawRows = Array.isArray(res.data)
+      ? res.data
+      : Array.isArray(res.absensi)
+      ? res.absensi
+      : Array.isArray(res.rows)
+      ? res.rows
+      : [];
 
-        if (tanggal === getTodayISO()) {
-          document.getElementById("kpiAbsen").textContent = res.total ?? rows.length;
-        }
+    // Filter baris sesuai tanggal yang dipilih jika API mengembalikan semua tanggal
+    const rows = rawRows.filter((r) => {
+      const tglRow = String(r.tanggal || r.Tanggal || "").slice(0, 10);
+      return !tglRow || tglRow === tanggal;
+    });
 
-        if (!rows.length) {
-          tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Tidak ada absensi pada tanggal ${escapeHtml(tanggal)}.</td></tr>`;
-          return;
-        }
+    const totalDariApi = res.total ?? res.totalAbsen ?? res.jumlah ?? res.count;
+    const nilaiTampil = totalDariApi !== undefined ? totalDariApi : rows.length;
 
-        tbody.innerHTML = rows.map((r, i) => `
-          <tr>
-            <td>${i + 1}</td>
-            <td>${escapeHtml(r.waktu || r.jam || "-")}</td>
-            <td><strong>${escapeHtml(r.id || r.nik || r.kode || "-")}</strong></td>
-            <td>${escapeHtml(r.nama || "-")}</td>
-            <td>${escapeHtml(r.divisi || r.keterangan || "-")}</td>
-            <td>${escapeHtml(r.porsi ?? 1)}</td>
-          </tr>
-        `).join("");
-      } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-3">Gagal memuat absensi: ${escapeHtml(err.message)}</td></tr>`;
-      }
+    if (tanggal === getTodayISO() && kpiEl) {
+      kpiEl.textContent = nilaiTampil;
     }
+
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Tidak ada absensi pada tanggal ${escapeHtml(tanggal)}.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map((r, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${escapeHtml(r.jam || r.Jam || r.waktu || "-")}</td>
+        <td><strong>${escapeHtml(r.nik || r.NIK || r.id || "-")}</strong></td>
+        <td>${escapeHtml(r.nama || r.Nama || "-")}</td>
+        <td>${escapeHtml(r.departemen || r.Departemen || r.divisi || r.petugas || "-")}</td>
+        <td>${escapeHtml(r.porsi ?? 1)}</td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-3">Gagal memuat absensi: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
 
     function cetakLaporanPDF() {
       document.body.classList.remove("printing-qr");
