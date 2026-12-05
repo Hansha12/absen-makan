@@ -568,43 +568,50 @@ function renderTabelAbsensi(rows, tanggal = "") {
       }
     }
 
-    async function handleManualScan(e) {
-      e.preventDefault();
-      const input = document.getElementById("manualCode");
-      const code = input.value.trim();
-      if (!code) return;
-      await submitScan(code);
-      input.value = "";
-      input.focus();
-    }
-
     async function submitScan(kode) {
-      const box = document.getElementById("scanResultBox");
-      box.className = "alert alert-info mb-0";
-      box.textContent = `Memproses scan: ${kode}...`;
+  const cleanCode = String(kode || "").trim();
+  const box = document.getElementById("scanResultBox");
+  if (!cleanCode) return;
 
-      try {
-        const res = await callApi("scanAbsen", { kode, petugas: currentUser?.username || "" });
-        if (res.ok) {
-          box.className = "alert alert-success mb-0";
-          box.innerHTML = `
-            <strong>Berhasil Absen!</strong><br/>
-            Kode: <strong>${escapeHtml(kode)}</strong><br/>
-            ${escapeHtml(res.message || "Tercatat 1 porsi makan siang.")}
-          `;
-          await refreshPetugasStats();
-        } else {
-          box.className = "alert alert-danger mb-0";
-          box.innerHTML = `
-            <strong>Ditolak / Gagal:</strong><br/>
-            ${escapeHtml(res.message || "Scan tidak valid.")}
-          `;
-        }
-      } catch (err) {
+  if (box) {
+    box.className = "alert alert-info mb-0";
+    box.textContent = `Memproses scan: ${cleanCode}...`;
+  }
+
+  try {
+    const res = await callApi("scan", {
+      kodeScan: cleanCode,
+      namaPetugas: currentUser?.nama || currentUser?.username || "Petugas"
+    });
+
+    if (res && res.ok) {
+      if (box) {
+        box.className = "alert alert-success mb-0";
+        box.innerHTML = `
+          <strong>Berhasil Absen!</strong><br/>
+          Kode: <strong>${escapeHtml(cleanCode)}</strong><br/>
+          ${escapeHtml(res.pesan || "Tercatat 1 porsi makan siang.")}
+        `;
+      }
+      if (typeof refreshPetugasStats === "function") {
+        await refreshPetugasStats();
+      }
+    } else {
+      if (box) {
         box.className = "alert alert-danger mb-0";
-        box.textContent = "Error jaringan saat scan: " + err.message;
+        box.innerHTML = `
+          <strong>Ditolak / Gagal:</strong><br/>
+          ${escapeHtml(res?.pesan || "Scan gagal diproses.")}
+        `;
       }
     }
+  } catch (err) {
+    if (box) {
+      box.className = "alert alert-danger mb-0";
+      box.textContent = "Error jaringan saat scan: " + err.message;
+    }
+  }
+}
 
     async function refreshPetugasStats() {
       try {
