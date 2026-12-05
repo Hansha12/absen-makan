@@ -7,37 +7,10 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>
-function renderTabelAbsensi(rows, tanggal = "") {
-  const tbody = document.getElementById("tbodyAbsensi");
-  if (!tbody) return;
-
-  if (!Array.isArray(rows) || rows.length === 0) {
-    const infoTanggal = tanggal ? ` pada tanggal ${escapeHtml(tanggal)}` : "";
-    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Tidak ada data absensi${infoTanggal}.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = rows.map((r, i) => `
-    <tr>
-      <td>${i + 1}</td>
-      <td>${escapeHtml(r.waktu || r.jam || r.timestamp || "-")}</td>
-      <td><strong>${escapeHtml(r.nik || r.id || r.kode || "-")}</strong></td>
-      <td>${escapeHtml(r.nama || "-")}</td>
-      <td>${escapeHtml(r.divisi || r.keterangan || "-")}</td>
-      <td>${escapeHtml(r.porsi ?? 1)}</td>
-    </tr>
-  `).join("");
-}
-</script>
-  
-
-
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --primary: #0f766e;
-      --primary-dark: #115e59;
       --bg-soft: #f4f7f6;
     }
     body {
@@ -174,7 +147,7 @@ function renderTabelAbsensi(rows, tanggal = "") {
       <div class="col-12 col-md-6 col-lg-4">
         <div class="card p-4">
           <div class="text-center mb-4">
-            <div class="display-6 text-teal mb-2" style="color: var(--primary);">
+            <div class="display-6 mb-2" style="color: var(--primary);">
               <i class="bi bi-cup-hot-fill"></i>
             </div>
             <h4 class="fw-bold mb-1">Masuk Sistem</h4>
@@ -207,7 +180,7 @@ function renderTabelAbsensi(rows, tanggal = "") {
                 <h5 class="fw-bold mb-0">Scan QR / Barcode Karyawan</h5>
                 <small class="text-muted">Batas waktu absen makan siang: <strong>10:00 WIB</strong></small>
               </div>
-              <span class="badge bg-info text-dark" id="jamSekarang">--:--</span>
+              <span class="badge bg-info text-dark" id="jamSekarang">--:--:--</span>
             </div>
 
             <div id="qr-reader" class="mb-3"></div>
@@ -224,7 +197,7 @@ function renderTabelAbsensi(rows, tanggal = "") {
             <hr />
             <form onsubmit="handleManualScan(event)" class="row g-2">
               <div class="col-8 col-sm-9">
-                <input type="text" id="manualCode" class="form-control" placeholder="Input manual ID / NIK / Kode..." />
+                <input type="text" id="manualCode" class="form-control" placeholder="Input manual NIK karyawan..." />
               </div>
               <div class="col-4 col-sm-3 d-grid">
                 <button type="submit" class="btn btn-dark">Absen</button>
@@ -260,14 +233,17 @@ function renderTabelAbsensi(rows, tanggal = "") {
       <div class="row g-3 mb-4">
         <div class="col-12 col-sm-6">
           <div class="card kpi-card p-4">
-            <div class="text-muted small fw-semibold">Karyawan Absen (Hari Ini)</div>
+            <div class="text-muted small fw-semibold" id="labelKpiAbsen">Karyawan Absen (Hari Ini)</div>
             <div id="kpiAbsen" class="kpi-value mt-1">0</div>
           </div>
         </div>
         <div class="col-12 col-sm-6">
           <div class="card kpi-card p-4" style="border-left-color: #2563eb;">
-            <div class="text-muted small fw-semibold">Total Karyawan Terdaftar</div>
-            <div id="kpiTotalKaryawan" class="kpi-value mt-1">0</div>
+            <div class="text-muted small fw-semibold">Total Karyawan Aktif / Terdaftar</div>
+            <div class="d-flex align-items-baseline gap-2 mt-1">
+              <span id="kpiTotalKaryawan" class="kpi-value">0</span>
+              <span class="text-muted small" id="kpiTotalTerdaftar"></span>
+            </div>
           </div>
         </div>
       </div>
@@ -277,8 +253,8 @@ function renderTabelAbsensi(rows, tanggal = "") {
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
           <h5 class="fw-bold mb-0">Rincian Absensi Makan Siang</h5>
           <div class="d-flex flex-wrap align-items-center gap-2">
-            <input type="date" id="filterTanggal" class="form-control form-control-sm" style="width:auto;" onchange="loadAbsensiTanggal()" />
-            <button type="button" class="btn btn-primary btn-sm" onclick="loadAbsensiTanggal()">
+            <input type="date" id="filterTanggal" class="form-control form-control-sm" style="width:auto;" onchange="loadAdminDashboard()" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="loadAdminDashboard()">
               <i class="bi bi-search"></i> Tampilkan
             </button>
             <button type="button" class="btn btn-danger btn-sm" onclick="cetakLaporanPDF()">
@@ -292,15 +268,16 @@ function renderTabelAbsensi(rows, tanggal = "") {
             <thead class="table-light">
               <tr>
                 <th>No</th>
-                <th>Waktu</th>
-                <th>ID / NIK</th>
+                <th>Tanggal</th>
+                <th>Jam</th>
+                <th>NIK</th>
                 <th>Nama Karyawan</th>
-                <th>Divisi / Keterangan</th>
-                <th>Porsi</th>
+                <th>Divisi</th>
+                <th>Petugas</th>
               </tr>
             </thead>
             <tbody id="tbodyAbsensi">
-              <tr><td colspan="6" class="text-center text-muted py-3">Belum ada data absensi.</td></tr>
+              <tr><td colspan="7" class="text-center text-muted py-3">Memuat data absensi...</td></tr>
             </tbody>
           </table>
         </div>
@@ -325,14 +302,15 @@ function renderTabelAbsensi(rows, tanggal = "") {
             <thead class="table-light">
               <tr>
                 <th>No</th>
-                <th>ID / NIK</th>
+                <th>NIK</th>
                 <th>Nama</th>
-                <th>Divisi / Jabatan</th>
+                <th>Divisi</th>
+                <th>Aktif</th>
                 <th class="text-center no-print" style="width: 190px;">Aksi</th>
               </tr>
             </thead>
             <tbody id="tbodyKaryawan">
-              <tr><td colspan="5" class="text-center text-muted py-3">Memuat data karyawan...</td></tr>
+              <tr><td colspan="6" class="text-center text-muted py-3">Memuat data karyawan...</td></tr>
             </tbody>
           </table>
         </div>
@@ -351,23 +329,29 @@ function renderTabelAbsensi(rows, tanggal = "") {
           </div>
           <div class="modal-body">
             <input type="hidden" id="empEditMode" value="create" />
-            <input type="hidden" id="empOriginalId" value="" />
             <div class="mb-3">
-              <label for="empId" class="form-label fw-semibold">ID / NIK (Isi QR Code)</label>
-              <input type="text" id="empId" class="form-control" required placeholder="Contoh: KRY001" />
+              <label for="empNik" class="form-label fw-semibold">NIK (Isi QR Code)</label>
+              <input type="text" id="empNik" class="form-control" required placeholder="Contoh: 10033431" />
             </div>
             <div class="mb-3">
               <label for="empNama" class="form-label fw-semibold">Nama Lengkap</label>
               <input type="text" id="empNama" class="form-control" required placeholder="Nama karyawan" />
             </div>
             <div class="mb-3">
-              <label for="empDivisi" class="form-label fw-semibold">Divisi / Bagian</label>
-              <input type="text" id="empDivisi" class="form-control" placeholder="Contoh: Produksi / Gudang" />
+              <label for="empDivisi" class="form-label fw-semibold">Divisi</label>
+              <input type="text" id="empDivisi" class="form-control" placeholder="Contoh: Produksi" />
+            </div>
+            <div class="mb-3">
+              <label for="empAktif" class="form-label fw-semibold">Status Aktif</label>
+              <select id="empAktif" class="form-select">
+                <option value="YA">YA</option>
+                <option value="TIDAK">TIDAK</option>
+              </select>
             </div>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" class="btn btn-success">Simpan</button>
+            <button type="submit" id="btnSimpanKaryawan" class="btn btn-success">Simpan</button>
           </div>
         </form>
       </div>
@@ -400,7 +384,7 @@ function renderTabelAbsensi(rows, tanggal = "") {
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
-    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT (/exec) ANDA
+    // URL WEB APP GOOGLE APPS SCRIPT (/exec) ANDA
     const API_URL = "https://script.google.com/macros/s/AKfycbz3GJh1Q3COStdH307X7AKBvD-mgjbezqTdeADLlvtdGKe_UB7gHW6D3A9Z28A7-UcC/exec";
 
     let currentUser = null;
@@ -417,8 +401,7 @@ function renderTabelAbsensi(rows, tanggal = "") {
       karyawanModalInstance = new bootstrap.Modal(document.getElementById("karyawanModal"));
       cetakQrModalInstance = new bootstrap.Modal(document.getElementById("cetakQrModal"));
 
-      const todayStr = getTodayISO();
-      document.getElementById("filterTanggal").value = todayStr;
+      document.getElementById("filterTanggal").value = getTodayISO();
       updateClock();
       setInterval(updateClock, 1000);
 
@@ -461,6 +444,10 @@ function renderTabelAbsensi(rows, tanggal = "") {
         .replace(/"/g, "&quot;");
     }
 
+    function escapeJs(str) {
+      return String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
     async function callApi(action, payload = {}) {
       const res = await fetch(API_URL, {
         method: "POST",
@@ -471,7 +458,7 @@ function renderTabelAbsensi(rows, tanggal = "") {
       try {
         return JSON.parse(text);
       } catch (e) {
-        return { ok: false, message: text || "Respons tidak valid dari server." };
+        return { ok: false, pesan: text || "Respons tidak valid dari server." };
       }
     }
 
@@ -488,11 +475,11 @@ function renderTabelAbsensi(rows, tanggal = "") {
       try {
         const data = await callApi("login", { username, password });
         if (!data.ok) {
-          showAlert(data.message || "Username atau password salah.", "danger");
+          showAlert(data.pesan || "Username atau password salah.", "danger");
           return;
         }
 
-        currentUser = data.user || { username, role: data.role || "petugas", nama: data.nama || username };
+        currentUser = data.user || { username, role: "petugas", nama: username };
         const role = String(currentUser.role || "").toLowerCase();
 
         document.getElementById("alertContainer").innerHTML = "";
@@ -532,54 +519,55 @@ function renderTabelAbsensi(rows, tanggal = "") {
 
     // ================= PETUGAS SCANNER =================
     async function startScanner() {
-  if (isScannerRunning) return;
-  const box = document.getElementById("scanResultBox");
+      if (isScannerRunning) return;
+      const box = document.getElementById("scanResultBox");
 
-  if (typeof Html5Qrcode === "undefined") {
-    if (box) {
-      box.className = "alert alert-danger mb-0";
-      box.textContent = "Library html5-qrcode gagal dimuat. Cek koneksi internet lalu muat ulang halaman.";
-    }
-    return;
-  }
+      if (typeof Html5Qrcode === "undefined") {
+        if (box) {
+          box.className = "alert alert-danger mb-0";
+          box.textContent = "Library html5-qrcode gagal dimuat. Cek koneksi internet lalu muat ulang halaman.";
+        }
+        return;
+      }
 
-  try {
-    if (!html5QrCode) {
-      html5QrCode = new Html5Qrcode("qr-reader");
+      try {
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode("qr-reader");
+        }
+
+        const config = { fps: 10, qrbox: { width: 230, height: 230 } };
+        const onSuccess = (decodedText) => {
+          const code = String(decodedText || "").trim();
+          const now = Date.now();
+          if (!code) return;
+          if (code === lastScannedCode && now - lastScanTimestamp < 2500) return;
+          lastScannedCode = code;
+          lastScanTimestamp = now;
+          submitScan(code);
+        };
+
+        try {
+          await html5QrCode.start({ facingMode: "environment" }, config, onSuccess, () => {});
+        } catch (eEnv) {
+          const cams = await Html5Qrcode.getCameras();
+          if (!cams || !cams.length) throw eEnv;
+          const backCam = cams.find((c) => /back|rear|belakang|environment/i.test(c.label)) || cams[cams.length - 1];
+          await html5QrCode.start(backCam.id, config, onSuccess, () => {});
+        }
+
+        isScannerRunning = true;
+        if (box) {
+          box.className = "alert alert-info mb-0";
+          box.textContent = "Kamera aktif. Arahkan QR / Barcode ke kotak pemindai.";
+        }
+      } catch (err) {
+        if (box) {
+          box.className = "alert alert-warning mb-0";
+          box.textContent = "Kamera belum aktif (" + (err && err.message ? err.message : err) + "). Gunakan input manual jika perlu.";
+        }
+      }
     }
 
-    const config = { fps: 10, qrbox: { width: 230, height: 230 } };
-    const onSuccess = (decodedText) => {
-      const code = String(decodedText || "").trim();
-      const now = Date.now();
-      if (!code) return;
-      if (code === lastScannedCode && now - lastScanTimestamp < 2500) return;
-      lastScannedCode = code;
-      lastScanTimestamp = now;
-      submitScan(code);
-    };
-
-    try {
-      await html5QrCode.start({ facingMode: "environment" }, config, onSuccess, () => {});
-    } catch (eEnv) {
-      const cams = await Html5Qrcode.getCameras();
-      if (!cams || !cams.length) throw eEnv;
-      const backCam = cams.find((c) => /back|rear|belakang|environment/i.test(c.label)) || cams[cams.length - 1];
-      await html5QrCode.start(backCam.id, config, onSuccess, () => {});
-    }
-
-    isScannerRunning = true;
-    if (box) {
-      box.className = "alert alert-info mb-0";
-      box.textContent = "Kamera aktif. Arahkan QR / Barcode ke kotak pemindai.";
-    }
-  } catch (err) {
-    if (box) {
-      box.className = "alert alert-warning mb-0";
-      box.textContent = "Kamera belum aktif (" + (err && err.message ? err.message : err) + "). Gunakan input manual jika perlu.";
-    }
-  }
-}
     async function stopScanner() {
       if (html5QrCode && isScannerRunning) {
         try {
@@ -589,226 +577,141 @@ function renderTabelAbsensi(rows, tanggal = "") {
       }
     }
 
-    async function submitScan(kode) {
-  const cleanCode = String(kode || "").trim();
-  const box = document.getElementById("scanResultBox");
-  if (!cleanCode) return;
+    async function handleManualScan(e) {
+      e.preventDefault();
+      const input = document.getElementById("manualCode");
+      const code = input.value.trim();
+      if (!code) return;
+      await submitScan(code);
+      input.value = "";
+      input.focus();
+    }
 
-  if (box) {
-    box.className = "alert alert-info mb-0";
-    box.textContent = `Memproses scan: ${cleanCode}...`;
-  }
+    async function submitScan(kodeScan) {
+      const box = document.getElementById("scanResultBox");
+      box.className = "alert alert-info mb-0";
+      box.textContent = `Memproses scan: ${kodeScan}...`;
 
-  try {
-    const res = await callApi("scan", {
-      kodeScan: cleanCode,
-      namaPetugas: currentUser?.nama || currentUser?.username || "Petugas"
-    });
+      try {
+        const res = await callApi("scan", {
+          kodeScan: kodeScan,
+          namaPetugas: currentUser?.nama || currentUser?.username || "Petugas"
+        });
 
-    if (res && res.ok) {
-      if (box) {
-        box.className = "alert alert-success mb-0";
-        box.innerHTML = `
-          <strong>Berhasil Absen!</strong><br/>
-          Kode: <strong>${escapeHtml(cleanCode)}</strong><br/>
-          ${escapeHtml(res.pesan || "Tercatat 1 porsi makan siang.")}
-        `;
-      }
-      if (typeof refreshPetugasStats === "function") {
-        await refreshPetugasStats();
-      }
-    } else {
-      if (box) {
+        if (res.totalPorsi !== undefined) {
+          document.getElementById("petugasTotalHariIni").textContent = res.totalPorsi;
+        }
+
+        if (res.ok) {
+          box.className = "alert alert-success mb-0";
+          box.innerHTML = `
+            <strong>Berhasil Absen!</strong><br/>
+            ${escapeHtml(res.pesan || "Tercatat 1 porsi makan siang.")}
+          `;
+        } else {
+          box.className = "alert alert-danger mb-0";
+          box.innerHTML = `
+            <strong>Ditolak / Gagal:</strong><br/>
+            ${escapeHtml(res.pesan || "Scan tidak valid.")}
+          `;
+        }
+      } catch (err) {
         box.className = "alert alert-danger mb-0";
-        box.innerHTML = `
-          <strong>Ditolak / Gagal:</strong><br/>
-          ${escapeHtml(res?.pesan || "Scan gagal diproses.")}
-        `;
+        box.textContent = "Error jaringan saat scan: " + err.message;
       }
     }
-  } catch (err) {
-    if (box) {
-      box.className = "alert alert-danger mb-0";
-      box.textContent = "Error jaringan saat scan: " + err.message;
-    }
-  }
-}
 
     async function refreshPetugasStats() {
       try {
-        const res = await callApi("totalHariIni", { tanggal: getTodayISO() });
+        const res = await callApi("totalHariIni", {});
         if (res.ok) {
-          const total = res.total ?? res.totalAbsen ?? res.count ?? 0;
-          document.getElementById("petugasTotalHariIni").textContent = total;
+          document.getElementById("petugasTotalHariIni").textContent = res.total ?? 0;
         }
       } catch (e) {}
     }
 
     // ================= ADMIN DASHBOARD =================
     async function loadAdminDashboard() {
-      await Promise.all([
-        loadKaryawanList(),
-        loadAbsensiTanggal()
-      ]);
+      const tanggal = document.getElementById("filterTanggal").value || getTodayISO();
+      const tbodyAbsensi = document.getElementById("tbodyAbsensi");
+      const tbodyKaryawan = document.getElementById("tbodyKaryawan");
+
+      tbodyAbsensi.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">Memuat rincian absensi...</td></tr>`;
+      tbodyKaryawan.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Memuat data karyawan...</td></tr>`;
+
+      try {
+        const res = await callApi("adminDashboard", { tanggal });
+        if (!res.ok) {
+          showAlert(res.pesan || "Gagal memuat data dashboard admin.", "danger");
+          return;
+        }
+
+        const logList = Array.isArray(res.logTanggal) ? res.logTanggal : [];
+        const empList = Array.isArray(res.karyawanList) ? res.karyawanList : [];
+        daftarKaryawan = empList;
+
+        // Update KPI Cards
+        const isToday = (res.tanggal || tanggal) === (res.today || getTodayISO());
+        document.getElementById("labelKpiAbsen").textContent = isToday
+          ? "Karyawan Absen (Hari Ini)"
+          : `Karyawan Absen (${res.tanggal || tanggal})`;
+        document.getElementById("kpiAbsen").textContent = res.jumlahAbsen ?? logList.length;
+        document.getElementById("kpiTotalKaryawan").textContent = res.totalKaryawan ?? empList.length;
+        document.getElementById("kpiTotalTerdaftar").textContent =
+          res.totalKaryawanTerdaftar !== undefined ? `aktif dari ${res.totalKaryawanTerdaftar} terdaftar` : "";
+
+        // Render Tabel Rincian Absensi
+        if (!logList.length) {
+          tbodyAbsensi.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">Tidak ada data absensi pada tanggal ${escapeHtml(tanggal)}.</td></tr>`;
+        } else {
+          tbodyAbsensi.innerHTML = logList.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${escapeHtml(r.tanggal || tanggal)}</td>
+              <td>${escapeHtml(r.jam || "-")}</td>
+              <td><strong>${escapeHtml(r.nik || "-")}</strong></td>
+              <td>${escapeHtml(r.nama || "-")}</td>
+              <td>${escapeHtml(r.divisi || "-")}</td>
+              <td>${escapeHtml(r.petugas || "-")}</td>
+            </tr>
+          `).join("");
+        }
+
+        // Render Tabel Data Karyawan
+        if (!empList.length) {
+          tbodyKaryawan.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Belum ada karyawan terdaftar.</td></tr>`;
+        } else {
+          tbodyKaryawan.innerHTML = empList.map((emp, i) => {
+            const aktifBadge = emp.aktif === "YA"
+              ? `<span class="badge bg-success">YA</span>`
+              : `<span class="badge bg-secondary">${escapeHtml(emp.aktif || "TIDAK")}</span>`;
+
+            return `
+              <tr>
+                <td>${i + 1}</td>
+                <td><strong>${escapeHtml(emp.nik)}</strong></td>
+                <td>${escapeHtml(emp.nama)}</td>
+                <td>${escapeHtml(emp.divisi || "-")}</td>
+                <td>${aktifBadge}</td>
+                <td class="text-center no-print">
+                  <button type="button" class="btn btn-outline-dark btn-sm" title="Cetak QR" onclick="cetakQRKaryawan('${escapeJs(emp.nik)}')">
+                    <i class="bi bi-qr-code"></i>
+                  </button>
+                  <button type="button" class="btn btn-outline-primary btn-sm" title="Edit" onclick="editKaryawan('${escapeJs(emp.nik)}')">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button type="button" class="btn btn-outline-danger btn-sm" title="Hapus" onclick="hapusKaryawan('${escapeJs(emp.nik)}')">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        }
+      } catch (err) {
+        showAlert("Gagal memuat dashboard admin: " + err.message, "danger");
+      }
     }
-
-    // Variabel global data karyawan agar bisa dipakai tabel & cetak QR
-window.dataKaryawan = [];
-
-async function loadAdminDashboard() {
-  const tanggal = document.getElementById("filterTanggal")?.value || getTodayISO();
-  try {
-    const res = await callApi("adminDashboard", { tanggal });
-    if (!res || res.ok === false) {
-      showAlert(res?.pesan || res?.message || "Gagal memuat data dashboard admin.", "danger");
-      return;
-    }
-
-    // Dukung struktur respons baik langsung di root maupun di dalam res.data
-    const src = res.data && typeof res.data === "object" && !Array.isArray(res.data) ? res.data : res;
-    const list = Array.isArray(src.karyawanList)
-      ? src.karyawanList
-      : (Array.isArray(src.karyawan) ? src.karyawan : (Array.isArray(src.data) ? src.data : []));
-
-    const logRows = Array.isArray(src.logList)
-      ? src.logList
-      : (Array.isArray(src.absensi) ? src.absensi : (Array.isArray(src.log) ? src.log : []));
-
-    window.dataKaryawan = list;
-    daftarKaryawan = list;
-
-    const totalKaryawan = src.totalKaryawan ?? list.length;
-    const totalAbsen = src.totalAbsen ?? src.totalHariIni ?? logRows.length;
-
-    const elTotalKaryawan = document.getElementById("kpiTotalKaryawan");
-    const elAbsen = document.getElementById("kpiAbsen");
-    if (elTotalKaryawan) elTotalKaryawan.textContent = totalKaryawan;
-    if (elAbsen) elAbsen.textContent = totalAbsen;
-
-    renderTabelKaryawan(list);
-    renderTabelAbsensi(logRows, tanggal);
-  } catch (err) {
-    showAlert("Error memuat dashboard admin: " + err.message, "danger");
-  }
-}
-
-function renderTabelKaryawan(list) {
-  const tbody = document.getElementById("tbodyKaryawan");
-  if (!tbody) return;
-
-  if (!Array.isArray(list) || list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">Belum ada data karyawan.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = list.map((emp, idx) => {
-    const nik = String(emp.nik ?? "").trim();
-    const nama = String(emp.nama ?? "").trim();
-    const divisi = String(emp.divisi ?? "").trim();
-    const aktif = String(emp.aktif ?? "YA").trim();
-
-    return `
-      <tr>
-        <td>${escapeHtml(nik)}</td>
-        <td>${escapeHtml(nama)}</td>
-        <td>${escapeHtml(divisi)}</td>
-        <td>${escapeHtml(aktif)}</td>
-        <td class="text-center no-print">
-          <div class="d-flex flex-column gap-1 align-items-center">
-            <button type="button" class="btn btn-dark btn-sm w-100" onclick="cetakQRByNik('${escapeJs(nik)}')">
-              <i class="bi bi-qr-code"></i> Cetak QR
-            </button>
-            <button type="button" class="btn btn-warning btn-sm w-100" onclick="editKaryawan('${escapeJs(nik)}')">
-              Edit
-            </button>
-            <button type="button" class="btn btn-danger btn-sm w-100" onclick="hapusKaryawan('${escapeJs(nik)}')">
-              Hapus
-            </button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join("");
-}
-
-function bukaCetakSemuaQR() {
-  const list = Array.isArray(window.dataKaryawan) && window.dataKaryawan.length
-    ? window.dataKaryawan
-    : daftarKaryawan;
-  bukaModalCetakQR(list);
-}
-
-function cetakQRByNik(nikTarget) {
-  const sumber = Array.isArray(window.dataKaryawan) && window.dataKaryawan.length
-    ? window.dataKaryawan
-    : daftarKaryawan;
-  const cocok = sumber.filter((item) => String(item.nik || "").trim() === String(nikTarget).trim());
-  bukaModalCetakQR(cocok);
-}
-    function escapeJs(str) {
-      return String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-    }
-
-    function getEmpId(emp) {
-      return String(emp?.id ?? emp?.nik ?? emp?.kode ?? "").trim();
-    }
-
-    function getEmpNama(emp) {
-      return String(emp?.nama ?? emp?.name ?? getEmpId(emp)).trim();
-    }
-
-    function getEmpDivisi(emp) {
-      return String(emp?.divisi ?? emp?.bagian ?? emp?.jabatan ?? "-").trim();
-    }
-
-    async function loadAbsensiTanggal() {
-  const tanggal = document.getElementById("filterTanggal").value || getTodayISO();
-  const tbody = document.getElementById("tbodyAbsensi");
-  const kpiEl = document.getElementById("kpiAbsen");
-  tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Memuat rincian absensi...</td></tr>`;
-
-  try {
-    const res = await callApi("getAbsensi", { tanggal });
-    const rawRows = Array.isArray(res.data)
-      ? res.data
-      : Array.isArray(res.absensi)
-      ? res.absensi
-      : Array.isArray(res.rows)
-      ? res.rows
-      : [];
-
-    // Filter baris sesuai tanggal yang dipilih jika API mengembalikan semua tanggal
-    const rows = rawRows.filter((r) => {
-      const tglRow = String(r.tanggal || r.Tanggal || "").slice(0, 10);
-      return !tglRow || tglRow === tanggal;
-    });
-
-    const totalDariApi = res.total ?? res.totalAbsen ?? res.jumlah ?? res.count;
-    const nilaiTampil = totalDariApi !== undefined ? totalDariApi : rows.length;
-
-    if (tanggal === getTodayISO() && kpiEl) {
-      kpiEl.textContent = nilaiTampil;
-    }
-
-    if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Tidak ada absensi pada tanggal ${escapeHtml(tanggal)}.</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = rows.map((r, i) => `
-      <tr>
-        <td>${i + 1}</td>
-        <td>${escapeHtml(r.jam || r.Jam || r.waktu || "-")}</td>
-        <td><strong>${escapeHtml(r.nik || r.NIK || r.id || "-")}</strong></td>
-        <td>${escapeHtml(r.nama || r.Nama || "-")}</td>
-        <td>${escapeHtml(r.departemen || r.Departemen || r.divisi || r.petugas || "-")}</td>
-        <td>${escapeHtml(r.porsi ?? 1)}</td>
-      </tr>
-    `).join("");
-  } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-3">Gagal memuat absensi: ${escapeHtml(err.message)}</td></tr>`;
-  }
-}
 
     function cetakLaporanPDF() {
       document.body.classList.remove("printing-qr");
@@ -820,73 +723,87 @@ function cetakQRByNik(nikTarget) {
     function openKaryawanModal() {
       document.getElementById("karyawanModalTitle").textContent = "Tambah Karyawan";
       document.getElementById("empEditMode").value = "create";
-      document.getElementById("empOriginalId").value = "";
-      document.getElementById("empId").value = "";
+      const nikInput = document.getElementById("empNik");
+      nikInput.value = "";
+      nikInput.readOnly = false;
       document.getElementById("empNama").value = "";
       document.getElementById("empDivisi").value = "";
+      document.getElementById("empAktif").value = "YA";
       karyawanModalInstance.show();
     }
 
-    function editKaryawan(idTarget) {
-      const emp = daftarKaryawan.find((item) => getEmpId(item) === idTarget);
+    function editKaryawan(nikTarget) {
+      const emp = daftarKaryawan.find((item) => String(item.nik).trim() === String(nikTarget).trim());
       if (!emp) return;
 
       document.getElementById("karyawanModalTitle").textContent = "Edit Karyawan";
       document.getElementById("empEditMode").value = "update";
-      document.getElementById("empOriginalId").value = getEmpId(emp);
-      document.getElementById("empId").value = getEmpId(emp);
-      document.getElementById("empNama").value = getEmpNama(emp);
-      document.getElementById("empDivisi").value = getEmpDivisi(emp) === "-" ? "" : getEmpDivisi(emp);
+      const nikInput = document.getElementById("empNik");
+      nikInput.value = emp.nik;
+      nikInput.readOnly = true; // NIK dipakai Code.gs sebagai kunci pencarian baris
+      document.getElementById("empNama").value = emp.nama || "";
+      document.getElementById("empDivisi").value = emp.divisi || "";
+      document.getElementById("empAktif").value = (emp.aktif || "YA").toUpperCase();
       karyawanModalInstance.show();
     }
 
     async function saveKaryawan(e) {
       e.preventDefault();
       const mode = document.getElementById("empEditMode").value;
-      const originalId = document.getElementById("empOriginalId").value;
-      const id = document.getElementById("empId").value.trim();
-      const nama = document.getElementById("empNama").value.trim();
-      const divisi = document.getElementById("empDivisi").value.trim();
+      const payloadData = {
+        nik: document.getElementById("empNik").value.trim(),
+        nama: document.getElementById("empNama").value.trim(),
+        divisi: document.getElementById("empDivisi").value.trim(),
+        aktif: document.getElementById("empAktif").value
+      };
 
-      const action = mode === "update" ? "updateKaryawan" : "addKaryawan";
-      const res = await callApi(action, { originalId, id, nama, divisi });
+      const btn = document.getElementById("btnSimpanKaryawan");
+      btn.disabled = true;
 
-      if (res.ok) {
-        karyawanModalInstance.hide();
-        showAlert(res.message || "Data karyawan berhasil disimpan.", "success");
-        await loadKaryawanList();
-      } else {
-        showAlert(res.message || "Gagal menyimpan data karyawan.", "danger");
+      try {
+        const res = await callApi("simpanKaryawan", { data: payloadData, mode });
+        if (res.ok) {
+          karyawanModalInstance.hide();
+          showAlert(res.pesan || "Data karyawan berhasil disimpan.", "success");
+          await loadAdminDashboard();
+        } else {
+          showAlert(res.pesan || "Gagal menyimpan data karyawan.", "danger");
+        }
+      } finally {
+        btn.disabled = false;
       }
     }
 
-    async function hapusKaryawan(id) {
-      if (!confirm(`Hapus karyawan dengan ID "${id}"?`)) return;
-      const res = await callApi("deleteKaryawan", { id });
+    async function hapusKaryawan(nik) {
+      if (!confirm(`Hapus karyawan dengan NIK "${nik}"?`)) return;
+      const res = await callApi("hapusKaryawan", { nik });
       if (res.ok) {
-        showAlert(res.message || "Karyawan berhasil dihapus.", "success");
-        await loadKaryawanList();
+        showAlert(res.pesan || "Karyawan berhasil dihapus.", "success");
+        await loadAdminDashboard();
       } else {
-        showAlert(res.message || "Gagal menghapus karyawan.", "danger");
+        showAlert(res.pesan || "Gagal menghapus karyawan.", "danger");
       }
     }
 
     // ================= CETAK QR KARYAWAN =================
     function bukaModalCetakQR(listKhusus = null) {
-      const list = Array.isArray(listKhusus) ? listKhusus : daftarKaryawan;
+      const list = Array.isArray(listKhusus)
+        ? listKhusus
+        : daftarKaryawan.filter((k) => String(k.aktif || "YA").toUpperCase() === "YA");
+
       const container = document.getElementById("areaKartuQR");
       container.innerHTML = "";
 
       if (!list.length) {
-        container.innerHTML = `<div class="alert alert-warning mb-0">Belum ada data karyawan untuk dicetak QR-nya.</div>`;
+        container.innerHTML = `<div class="alert alert-warning mb-0">Belum ada data karyawan aktif untuk dicetak QR-nya.</div>`;
         cetakQrModalInstance.show();
         return;
       }
 
       list.forEach((emp, idx) => {
-        const kodeQR = getEmpId(emp);
-        const nama = getEmpNama(emp);
-        const divisi = getEmpDivisi(emp);
+        const nik = String(emp.nik || "").trim();
+        const nama = String(emp.nama || nik).trim();
+        const divisi = String(emp.divisi || "").trim();
 
         const card = document.createElement("div");
         card.className = "qr-card";
@@ -901,16 +818,16 @@ function cetakQRByNik(nikTarget) {
 
         const subEl = document.createElement("div");
         subEl.className = "qr-sub";
-        subEl.textContent = `${kodeQR}${divisi && divisi !== "-" ? " • " + divisi : ""}`;
+        subEl.textContent = `${nik}${divisi ? " • " + divisi : ""}`;
 
         card.appendChild(qrBox);
         card.appendChild(nameEl);
         card.appendChild(subEl);
         container.appendChild(card);
 
-        if (kodeQR && typeof QRCode !== "undefined") {
+        if (nik && typeof QRCode !== "undefined") {
           new QRCode(qrBox, {
-            text: kodeQR,
+            text: nik,
             width: 124,
             height: 124,
             correctLevel: QRCode.CorrectLevel.M
@@ -921,8 +838,8 @@ function cetakQRByNik(nikTarget) {
       cetakQrModalInstance.show();
     }
 
-    function cetakQRKaryawan(idTarget) {
-      const emp = daftarKaryawan.find((item) => getEmpId(item) === idTarget);
+    function cetakQRKaryawan(nikTarget) {
+      const emp = daftarKaryawan.find((item) => String(item.nik).trim() === String(nikTarget).trim());
       bukaModalCetakQR(emp ? [emp] : []);
     }
 
