@@ -260,6 +260,15 @@
             <button type="button" class="btn btn-danger btn-sm" onclick="cetakLaporanPDF()">
               <i class="bi bi-file-earmark-pdf"></i> Cetak PDF
             </button>
+            <select id="modeHapusAbsen" class="form-select form-select-sm" style="width:auto;" onchange="syncInputHapusPeriode()">
+              <option value="tanggal">Hapus Per Tanggal</option>
+              <option value="bulan">Hapus Per Bulan</option>
+            </select>
+            <input type="date" id="nilaiHapusTanggal" class="form-control form-control-sm" style="width:auto;" />
+            <input type="month" id="nilaiHapusBulan" class="form-control form-control-sm d-none" style="width:auto;" />
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="hapusTransaksiPeriode()">
+              <i class="bi bi-trash"></i> Hapus
+            </button>
           </div>
         </div>
 
@@ -848,6 +857,50 @@
       document.body.classList.add("printing-qr");
       window.print();
     }
+    function syncInputHapusPeriode() {
+  const mode = document.getElementById("modeHapusAbsen").value;
+  const inputTgl = document.getElementById("nilaiHapusTanggal");
+  const inputBln = document.getElementById("nilaiHapusBulan");
+
+  if (mode === "bulan") {
+    inputTgl.classList.add("d-none");
+    inputBln.classList.remove("d-none");
+    if (!inputBln.value) inputBln.value = getTodayISO().slice(0, 7);
+  } else {
+    inputBln.classList.add("d-none");
+    inputTgl.classList.remove("d-none");
+    if (!inputTgl.value) inputTgl.value = getTodayISO();
+  }
+}
+
+async function hapusTransaksiPeriode() {
+  const mode = document.getElementById("modeHapusAbsen").value;
+  const nilai = mode === "bulan"
+    ? document.getElementById("nilaiHapusBulan").value
+    : document.getElementById("nilaiHapusTanggal").value;
+
+  if (!nilai) {
+    showAlert("Pilih tanggal atau bulan transaksi yang ingin dihapus.", "warning");
+    return;
+  }
+
+  const labelPeriode = mode === "bulan" ? `bulan ${nilai}` : `tanggal ${nilai}`;
+  if (!confirm(`Yakin ingin menghapus seluruh transaksi absensi untuk ${labelPeriode}? Tindakan ini tidak dapat dibatalkan.`)) {
+    return;
+  }
+
+  try {
+    const res = await callApi("hapusAbsensiPeriode", { tipe: mode, nilai });
+    if (res.ok) {
+      showAlert(res.pesan || `Transaksi absensi ${labelPeriode} berhasil dihapus.`, "success");
+      await loadAdminDashboard();
+    } else {
+      showAlert(res.pesan || "Gagal menghapus transaksi absensi.", "danger");
+    }
+  } catch (err) {
+    showAlert("Error saat menghapus transaksi: " + err.message, "danger");
+  }
+}
   </script>
 </body>
 </html>
