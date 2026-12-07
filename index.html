@@ -76,6 +76,27 @@
       display: none;
     }
 
+    @media (max-width: 576px) {
+      .card {
+        padding: 1rem !important;
+      }
+      .form-control,
+      .form-select,
+      .btn {
+        font-size: 16px;
+        min-height: 42px;
+      }
+      .toolbar-form-group > * {
+        flex: 1 1 100%;
+      }
+      .toolbar-form-group .btn {
+        width: 100%;
+      }
+      .modal-dialog {
+        margin: 0.5rem;
+      }
+    }
+
     @media print {
       body.printing-qr * {
         visibility: hidden !important;
@@ -196,10 +217,10 @@
 
             <hr />
             <form onsubmit="handleManualScan(event)" class="row g-2">
-              <div class="col-8 col-sm-9">
+              <div class="col-12 col-sm-9">
                 <input type="text" id="manualCode" class="form-control" placeholder="Input manual NIK karyawan..." />
               </div>
-              <div class="col-4 col-sm-3 d-grid">
+              <div class="col-12 col-sm-3 d-grid">
                 <button type="submit" class="btn btn-dark">Absen</button>
               </div>
             </form>
@@ -252,20 +273,20 @@
       <div class="card p-4 mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
           <h5 class="fw-bold mb-0">Rincian Absensi Makan Siang</h5>
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <input type="date" id="filterTanggal" class="form-control form-control-sm" style="width:auto;" onchange="loadAdminDashboard()" />
+          <div class="d-flex flex-wrap align-items-center gap-2 toolbar-form-group">
+            <input type="date" id="filterTanggal" class="form-control form-control-sm w-100 w-sm-auto" onchange="loadAdminDashboard()" />
             <button type="button" class="btn btn-primary btn-sm" onclick="loadAdminDashboard()">
               <i class="bi bi-search"></i> Tampilkan
             </button>
             <button type="button" class="btn btn-danger btn-sm" onclick="cetakLaporanPDF()">
               <i class="bi bi-file-earmark-pdf"></i> Cetak PDF
             </button>
-            <select id="modeHapusAbsen" class="form-select form-select-sm" style="width:auto;" onchange="syncInputHapusPeriode()">
+            <select id="modeHapusAbsen" class="form-select form-select-sm w-100 w-sm-auto" onchange="syncInputHapusPeriode()">
               <option value="tanggal">Hapus Per Tanggal</option>
               <option value="bulan">Hapus Per Bulan</option>
             </select>
-            <input type="date" id="nilaiHapusTanggal" class="form-control form-control-sm" style="width:auto;" />
-            <input type="month" id="nilaiHapusBulan" class="form-control form-control-sm d-none" style="width:auto;" />
+            <input type="date" id="nilaiHapusTanggal" class="form-control form-control-sm w-100 w-sm-auto" />
+            <input type="month" id="nilaiHapusBulan" class="form-control form-control-sm w-100 w-sm-auto d-none" />
             <button type="button" class="btn btn-outline-danger btn-sm" onclick="hapusTransaksiPeriode()">
               <i class="bi bi-trash"></i> Hapus
             </button>
@@ -296,7 +317,7 @@
       <div class="card p-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
           <h5 class="fw-bold mb-0">Data Karyawan & Cetak QR</h5>
-          <div class="d-flex flex-wrap gap-2">
+          <div class="d-flex flex-wrap gap-2 toolbar-form-group">
             <button type="button" class="btn btn-success btn-sm" onclick="openKaryawanModal()">
               <i class="bi bi-person-plus"></i> Tambah Karyawan
             </button>
@@ -358,7 +379,7 @@
               </select>
             </div>
           </div>
-          <div class="modal-footer">
+          <div class="modal-footer d-grid gap-2 d-sm-flex justify-content-sm-end">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
             <button type="submit" id="btnSimpanKaryawan" class="btn btn-success">Simpan</button>
           </div>
@@ -402,6 +423,7 @@
     let isScannerRunning = false;
     let lastScannedCode = "";
     let lastScanTimestamp = 0;
+    let audioCtxInstance = null;
 
     let karyawanModalInstance = null;
     let cetakQrModalInstance = null;
@@ -410,7 +432,11 @@
       karyawanModalInstance = new bootstrap.Modal(document.getElementById("karyawanModal"));
       cetakQrModalInstance = new bootstrap.Modal(document.getElementById("cetakQrModal"));
 
-      document.getElementById("filterTanggal").value = getTodayISO();
+      const todayISO = getTodayISO();
+      document.getElementById("filterTanggal").value = todayISO;
+      document.getElementById("nilaiHapusTanggal").value = todayISO;
+      document.getElementById("nilaiHapusBulan").value = todayISO.slice(0, 7);
+
       updateClock();
       setInterval(updateClock, 1000);
 
@@ -457,6 +483,66 @@
       return String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
     }
 
+    // ================= SUARA & GETAR SCAN =================
+    function getAudioContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!audioCtxInstance) {
+        audioCtxInstance = new AudioCtx();
+      }
+      if (audioCtxInstance.state === "suspended") {
+        audioCtxInstance.resume().catch(() => {});
+      }
+      return audioCtxInstance;
+    }
+
+    function playScanSound(isSuccess = true) {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      if (isSuccess) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(1174.66, now + 0.12);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.25, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      } else {
+        [0, 0.14].forEach((offset) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(260, now + offset);
+
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + offset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.11);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.12);
+        });
+      }
+    }
+
+    function triggerScanVibrate(isSuccess = true) {
+      try {
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+          navigator.vibrate(isSuccess ? [120] : [90, 70, 90]);
+        }
+      } catch (e) {}
+    }
+
     async function callApi(action, payload = {}) {
       const res = await fetch(API_URL, {
         method: "POST",
@@ -474,6 +560,7 @@
     // ================= AUTH =================
     async function handleLogin(e) {
       e.preventDefault();
+      getAudioContext();
       const username = document.getElementById("username").value.trim();
       const password = document.getElementById("password").value;
       const btn = document.getElementById("btnLogin");
@@ -528,6 +615,7 @@
 
     // ================= PETUGAS SCANNER =================
     async function startScanner() {
+      getAudioContext();
       if (isScannerRunning) return;
       const box = document.getElementById("scanResultBox");
 
@@ -588,6 +676,7 @@
 
     async function handleManualScan(e) {
       e.preventDefault();
+      getAudioContext();
       const input = document.getElementById("manualCode");
       const code = input.value.trim();
       if (!code) return;
@@ -597,6 +686,7 @@
     }
 
     async function submitScan(kodeScan) {
+      getAudioContext();
       const box = document.getElementById("scanResultBox");
       box.className = "alert alert-info mb-0";
       box.textContent = `Memproses scan: ${kodeScan}...`;
@@ -612,21 +702,38 @@
         }
 
         if (res.ok) {
+          playScanSound(true);
+          triggerScanVibrate(true);
+          const pesanSukses = res.pesan || `${kodeScan} berhasil tercatat 1 porsi makan siang.`;
           box.className = "alert alert-success mb-0";
           box.innerHTML = `
-            <strong>Berhasil Absen!</strong><br/>
-            ${escapeHtml(res.pesan || "Tercatat 1 porsi makan siang.")}
+            <div class="d-flex align-items-center justify-content-between">
+              <div>
+                <strong><i class="bi bi-check-circle-fill me-1"></i> Scan Berhasil!</strong><br/>
+                <span>${escapeHtml(pesanSukses)}</span>
+              </div>
+              <span class="badge bg-success fs-6">+1</span>
+            </div>
           `;
+          showAlert(pesanSukses, "success");
         } else {
+          playScanSound(false);
+          triggerScanVibrate(false);
+          const pesanGagal = res.pesan || "Scan tidak valid.";
           box.className = "alert alert-danger mb-0";
           box.innerHTML = `
-            <strong>Ditolak / Gagal:</strong><br/>
-            ${escapeHtml(res.pesan || "Scan tidak valid.")}
+            <strong><i class="bi bi-x-circle-fill me-1"></i> Scan Ditolak / Gagal:</strong><br/>
+            <span>${escapeHtml(pesanGagal)}</span>
           `;
+          showAlert(pesanGagal, "danger");
         }
       } catch (err) {
+        playScanSound(false);
+        triggerScanVibrate(false);
+        const pesanErr = "Error jaringan saat scan: " + err.message;
         box.className = "alert alert-danger mb-0";
-        box.textContent = "Error jaringan saat scan: " + err.message;
+        box.textContent = pesanErr;
+        showAlert(pesanErr, "danger");
       }
     }
 
@@ -659,7 +766,6 @@
         const empList = Array.isArray(res.karyawanList) ? res.karyawanList : [];
         daftarKaryawan = empList;
 
-        // Update KPI Cards
         const isToday = (res.tanggal || tanggal) === (res.today || getTodayISO());
         document.getElementById("labelKpiAbsen").textContent = isToday
           ? "Karyawan Absen (Hari Ini)"
@@ -669,7 +775,6 @@
         document.getElementById("kpiTotalTerdaftar").textContent =
           res.totalKaryawanTerdaftar !== undefined ? `aktif dari ${res.totalKaryawanTerdaftar} terdaftar` : "";
 
-        // Render Tabel Rincian Absensi
         if (!logList.length) {
           tbodyAbsensi.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">Tidak ada data absensi pada tanggal ${escapeHtml(tanggal)}.</td></tr>`;
         } else {
@@ -686,7 +791,6 @@
           `).join("");
         }
 
-        // Render Tabel Data Karyawan
         if (!empList.length) {
           tbodyKaryawan.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Belum ada karyawan terdaftar.</td></tr>`;
         } else {
@@ -722,6 +826,51 @@
       }
     }
 
+    function syncInputHapusPeriode() {
+      const mode = document.getElementById("modeHapusAbsen").value;
+      const inputTgl = document.getElementById("nilaiHapusTanggal");
+      const inputBln = document.getElementById("nilaiHapusBulan");
+
+      if (mode === "bulan") {
+        inputTgl.classList.add("d-none");
+        inputBln.classList.remove("d-none");
+        if (!inputBln.value) inputBln.value = getTodayISO().slice(0, 7);
+      } else {
+        inputBln.classList.add("d-none");
+        inputTgl.classList.remove("d-none");
+        if (!inputTgl.value) inputTgl.value = getTodayISO();
+      }
+    }
+
+    async function hapusTransaksiPeriode() {
+      const mode = document.getElementById("modeHapusAbsen").value;
+      const nilai = mode === "bulan"
+        ? document.getElementById("nilaiHapusBulan").value
+        : document.getElementById("nilaiHapusTanggal").value;
+
+      if (!nilai) {
+        showAlert("Pilih tanggal atau bulan transaksi yang ingin dihapus.", "warning");
+        return;
+      }
+
+      const labelPeriode = mode === "bulan" ? `bulan ${nilai}` : `tanggal ${nilai}`;
+      if (!confirm(`Yakin ingin menghapus seluruh transaksi absensi untuk ${labelPeriode}? Tindakan ini tidak dapat dibatalkan.`)) {
+        return;
+      }
+
+      try {
+        const res = await callApi("hapusAbsensiPeriode", { tipe: mode, nilai });
+        if (res.ok) {
+          showAlert(res.pesan || `Transaksi absensi ${labelPeriode} berhasil dihapus.`, "success");
+          await loadAdminDashboard();
+        } else {
+          showAlert(res.pesan || "Gagal menghapus transaksi absensi.", "danger");
+        }
+      } catch (err) {
+        showAlert("Error saat menghapus transaksi: " + err.message, "danger");
+      }
+    }
+
     function cetakLaporanPDF() {
       document.body.classList.remove("printing-qr");
       document.body.classList.add("printing-report");
@@ -749,7 +898,7 @@
       document.getElementById("empEditMode").value = "update";
       const nikInput = document.getElementById("empNik");
       nikInput.value = emp.nik;
-      nikInput.readOnly = true; // NIK dipakai Code.gs sebagai kunci pencarian baris
+      nikInput.readOnly = true;
       document.getElementById("empNama").value = emp.nama || "";
       document.getElementById("empDivisi").value = emp.divisi || "";
       document.getElementById("empAktif").value = (emp.aktif || "YA").toUpperCase();
@@ -857,50 +1006,6 @@
       document.body.classList.add("printing-qr");
       window.print();
     }
-    function syncInputHapusPeriode() {
-  const mode = document.getElementById("modeHapusAbsen").value;
-  const inputTgl = document.getElementById("nilaiHapusTanggal");
-  const inputBln = document.getElementById("nilaiHapusBulan");
-
-  if (mode === "bulan") {
-    inputTgl.classList.add("d-none");
-    inputBln.classList.remove("d-none");
-    if (!inputBln.value) inputBln.value = getTodayISO().slice(0, 7);
-  } else {
-    inputBln.classList.add("d-none");
-    inputTgl.classList.remove("d-none");
-    if (!inputTgl.value) inputTgl.value = getTodayISO();
-  }
-}
-
-async function hapusTransaksiPeriode() {
-  const mode = document.getElementById("modeHapusAbsen").value;
-  const nilai = mode === "bulan"
-    ? document.getElementById("nilaiHapusBulan").value
-    : document.getElementById("nilaiHapusTanggal").value;
-
-  if (!nilai) {
-    showAlert("Pilih tanggal atau bulan transaksi yang ingin dihapus.", "warning");
-    return;
-  }
-
-  const labelPeriode = mode === "bulan" ? `bulan ${nilai}` : `tanggal ${nilai}`;
-  if (!confirm(`Yakin ingin menghapus seluruh transaksi absensi untuk ${labelPeriode}? Tindakan ini tidak dapat dibatalkan.`)) {
-    return;
-  }
-
-  try {
-    const res = await callApi("hapusAbsensiPeriode", { tipe: mode, nilai });
-    if (res.ok) {
-      showAlert(res.pesan || `Transaksi absensi ${labelPeriode} berhasil dihapus.`, "success");
-      await loadAdminDashboard();
-    } else {
-      showAlert(res.pesan || "Gagal menghapus transaksi absensi.", "danger");
-    }
-  } catch (err) {
-    showAlert("Error saat menghapus transaksi: " + err.message, "danger");
-  }
-}
   </script>
 </body>
 </html>
