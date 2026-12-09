@@ -709,58 +709,57 @@
     }
 
     async function submitScan(kodeScan) {
-      getAudioContext();
-      const box = document.getElementById("scanResultBox");
-      box.className = "alert alert-info mb-0";
-      box.textContent = `Memproses scan: ${kodeScan}...`;
+  getAudioContext();
+  const box = document.getElementById("scanResultBox");
+  box.className = "alert alert-info mb-0";
+  box.textContent = `Memproses scan: ${kodeScan}...`;
 
-      try {
-        const res = await callApi("scan", {
-          kodeScan: kodeScan,
-          namaPetugas: currentUser?.nama || currentUser?.username || "Petugas"
-        });
+  try {
+    const res = await callApi("scan", {
+      kodeScan: kodeScan,
+      namaPetugas: currentUser?.nama || currentUser?.username || "Petugas"
+    });
 
-        if (res.totalPorsi !== undefined) {
-          document.getElementById("petugasTotalHariIni").textContent = res.totalPorsi;
-        }
-
-        if (res.ok) {
-          playScanSound(true);
-          triggerScanVibrate(true);
-          speakThankYou(res.nama || "");
-          const pesanSukses = res.pesan || `${kodeScan} berhasil tercatat 1 porsi makan siang.`;
-          box.className = "alert alert-success mb-0";
-          box.innerHTML = `
-            <div class="d-flex align-items-center justify-content-between">
-              <div>
-                <strong><i class="bi bi-check-circle-fill me-1"></i> Scan Berhasil!</strong><br/>
-                <span>${escapeHtml(pesanSukses)}</span>
-              </div>
-              <span class="badge bg-success fs-6">+1</span>
-            </div>
-          `;
-          showAlert(pesanSukses, "success");
-        } else {
-          playScanSound(false);
-          triggerScanVibrate(false);
-          const pesanGagal = res.pesan || "Scan tidak valid.";
-          box.className = "alert alert-danger mb-0";
-          box.innerHTML = `
-            <strong><i class="bi bi-x-circle-fill me-1"></i> Scan Ditolak / Gagal:</strong><br/>
-            <span>${escapeHtml(pesanGagal)}</span>
-          `;
-          showAlert(pesanGagal, "danger");
-        }
-      } catch (err) {
-        playScanSound(false);
-        triggerScanVibrate(false);
-        const pesanErr = "Error jaringan saat scan: " + err.message;
-        box.className = "alert alert-danger mb-0";
-        box.textContent = pesanErr;
-        showAlert(pesanErr, "danger");
-      }
+    if (res.totalPorsi !== undefined) {
+      document.getElementById("petugasTotalHariIni").textContent = res.totalPorsi;
     }
 
+    if (res.ok) {
+      playScanSound(true);
+      triggerScanVibrate(true);
+      speakThankYou();
+      const pesanSukses = res.pesan || `${kodeScan} berhasil tercatat 1 porsi makan siang.`;
+      box.className = "alert alert-success mb-0";
+      box.innerHTML = `
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <strong><i class="bi bi-check-circle-fill me-1"></i> Scan Berhasil!</strong><br/>
+            <span>${escapeHtml(pesanSukses)}</span>
+          </div>
+          <span class="badge bg-success fs-6">+1</span>
+        </div>
+      `;
+      showAlert(pesanSukses, "success");
+    } else {
+      playScanSound(false);
+      triggerScanVibrate(false);
+      const pesanGagal = res.pesan || "Scan tidak valid.";
+      box.className = "alert alert-danger mb-0";
+      box.innerHTML = `
+        <strong><i class="bi bi-x-circle-fill me-1"></i> Scan Ditolak / Gagal:</strong><br/>
+        <span>${escapeHtml(pesanGagal)}</span>
+      `;
+      showAlert(pesanGagal, "danger");
+    }
+  } catch (err) {
+    playScanSound(false);
+    triggerScanVibrate(false);
+    const pesanErr = "Error jaringan saat scan: " + err.message;
+    box.className = "alert alert-danger mb-0";
+    box.textContent = pesanErr;
+    showAlert(pesanErr, "danger");
+  }
+}
     async function refreshPetugasStats() {
       try {
         const res = await callApi("totalHariIni", {});
