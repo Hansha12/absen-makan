@@ -539,30 +539,25 @@
       }
     }
 
-    function speakThankYou(namaKaryawan = "") {
-      try {
-        if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-        window.speechSynthesis.cancel();
+    function speakThankYou() {
+  try {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
 
-        const kalimat = namaKaryawan
-          ? `Terima kasih, ${namaKaryawan}`
-          : "Terima kasih";
+    const utter = new SpeechSynthesisUtterance("Terima kasih");
+    utter.lang = "id-ID";
+    utter.rate = 1.0;
+    utter.pitch = 1.05;
 
-        const utter = new SpeechSynthesisUtterance(kalimat);
-        utter.lang = "id-ID";
-        utter.rate = 1.0;
-        utter.pitch = 1.05;
-
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const indoVoice = voices.find((v) => /id(-|_|$)/i.test(v.lang));
-        if (indoVoice) {
-          utter.voice = indoVoice;
-        }
-
-        window.speechSynthesis.speak(utter);
-      } catch (e) {}
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    const indoVoice = voices.find((v) => /id(-|_|$)/i.test(v.lang));
+    if (indoVoice) {
+      utter.voice = indoVoice;
     }
 
+    window.speechSynthesis.speak(utter);
+  } catch (e) {}
+}
     function triggerScanVibrate(isSuccess = true) {
       try {
         if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
